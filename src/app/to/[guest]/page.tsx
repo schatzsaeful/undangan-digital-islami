@@ -8,10 +8,19 @@ interface PageProps {
   }>;
 }
 
+function parseGuestName(rawName: string): string {
+  try {
+    const decoded = decodeURIComponent(rawName || "");
+    const cleaned = decoded.replace(/-/g, " ").trim();
+    return cleaned || "Tamu Undangan";
+  } catch {
+    return (rawName || "").replace(/-/g, " ").trim() || "Tamu Undangan";
+  }
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolvedParams = await params;
-  const rawName = resolvedParams.guest || "";
-  const guestName = decodeURIComponent(rawName).replace(/-/g, " ");
+  const guestName = parseGuestName(resolvedParams.guest || "");
 
   const title = `Undangan Walimatul 'Urs Heri & Asri - Khusus: ${guestName}`;
   const description = `Kepada Yth. ${guestName}. Tanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri Walimatul 'Urs Syar'i Heri Rahmat Susanto & Asri Agustini • Sabtu, 19 Desember 2026.`;
@@ -48,8 +57,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function GuestPersonalPage({ params }: PageProps) {
   const resolvedParams = await params;
-  const rawName = resolvedParams.guest || "";
-  const guestName = decodeURIComponent(rawName).replace(/-/g, " ");
+  const guestName = parseGuestName(resolvedParams.guest || "");
 
   return <GuestPersonalInvitation guestName={guestName} />;
 }

@@ -30,6 +30,7 @@ import {
 import { invitationConfig } from "@/config/invitation";
 import { RubElHizb } from "@/components/IslamicOrnaments";
 import { db } from "@/lib/firebase";
+import { copyToClipboardSafe } from "@/lib/clipboard";
 import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
 
 interface SavedGuest {
@@ -128,6 +129,7 @@ export default function MempelaiPortalPage() {
   const [tone, setTone] = useState<"formal" | "friendly">("formal");
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
+  const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const [history, setHistory] = useState<SavedGuest[]>([]);
   const [baseUrl, setBaseUrl] = useState("https://walimatulurs-heri-asri.vercel.app");
 
@@ -272,51 +274,54 @@ export default function MempelaiPortalPage() {
   };
 
   const generateSlug = (name: string) => {
-    return name
+    const cleaned = name
       .trim()
       .replace(/&/g, "dan")
       .replace(/[^a-zA-Z0-9\s-]/g, "")
-      .replace(/\s+/g, "-");
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+    return cleaned || "Tamu-Undangan";
   };
 
   const slug = guestName.trim() ? generateSlug(guestName) : "Nama-Tamu";
   const invitationUrl = `${baseUrl}/to/${slug}`;
 
-  // Parse template with live dynamic placeholders
+  // Parse template with live dynamic placeholders (using callback to prevent $ pattern bugs)
   const formatMessage = () => {
     const formattedGuest = guestName.trim() || "[Nama Tamu]";
     const currentTemplate = templates[tone];
+    const lokasiFull = `${invitationConfig.events.resepsi.locationName} (${invitationConfig.events.resepsi.address})`;
+    const mempelaiShort = `${invitationConfig.groom.nickName} & ${invitationConfig.bride.nickName}`;
 
     return currentTemplate
-      .replace(/{nama}/g, formattedGuest)
-      .replace(/{sapaan}/g, salutation)
-      .replace(/{link}/g, invitationUrl)
-      .replace(/{tanggal}/g, invitationConfig.events.resepsi.date)
-      .replace(/{waktu}/g, invitationConfig.events.resepsi.time)
-      .replace(
-        /{lokasi}/g,
-        `${invitationConfig.events.resepsi.locationName} (${invitationConfig.events.resepsi.address})`
-      )
-      .replace(
-        /{mempelai}/g,
-        `${invitationConfig.groom.nickName} & ${invitationConfig.bride.nickName}`
-      );
+      .replace(/{nama}/g, () => formattedGuest)
+      .replace(/{sapaan}/g, () => salutation)
+      .replace(/{link}/g, () => invitationUrl)
+      .replace(/{tanggal}/g, () => invitationConfig.events.resepsi.date)
+      .replace(/{waktu}/g, () => invitationConfig.events.resepsi.time)
+      .replace(/{lokasi}/g, () => lokasiFull)
+      .replace(/{mempelai}/g, () => mempelaiShort);
   };
 
   const messageText = formatMessage();
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(invitationUrl);
-    setCopiedLink(true);
-    recordToHistory(false);
-    setTimeout(() => setCopiedLink(false), 2000);
+  const handleCopyLink = async () => {
+    const ok = await copyToClipboardSafe(invitationUrl);
+    if (ok) {
+      setCopiedLink(true);
+      recordToHistory(false);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
   };
 
-  const handleCopyText = () => {
-    navigator.clipboard.writeText(messageText);
-    setCopiedText(true);
-    recordToHistory(false);
-    setTimeout(() => setCopiedText(false), 2000);
+  const handleCopyText = async () => {
+    const ok = await copyToClipboardSafe(messageText);
+    if (ok) {
+      setCopiedText(true);
+      recordToHistory(false);
+      setTimeout(() => setCopiedText(false), 2000);
+    }
   };
 
   const recordToHistory = (markSent: boolean) => {
@@ -354,6 +359,8 @@ export default function MempelaiPortalPage() {
     let cleanPhone = phone.replace(/[^0-9]/g, "");
     if (cleanPhone.startsWith("0")) {
       cleanPhone = "62" + cleanPhone.slice(1);
+    } else if (cleanPhone.startsWith("8")) {
+      cleanPhone = "62" + cleanPhone;
     }
 
     let url = "";
@@ -840,13 +847,36 @@ export default function MempelaiPortalPage() {
                   </div>
 
                   {history.length > 0 && (
-                    <button
-                      onClick={() => saveHistoryToStorage([])}
-                      className="text-[11px] text-red-600 hover:underline flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Hapus Semua</span>
-                    </button>
+                    confirmClearHistory ? (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            saveHistoryToStorage([]);
+                            setConfirmClearHistory(false);
+                          }}
+                          className="text-[11px] bg-red-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-red-700 transition-colors"
+                        >
+                          Yakin Hapus?
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearHistory(false)}
+                          className="text-[11px] text-gray-500 hover:text-gray-700 px-1.5 py-1"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearHistory(true)}
+                        className="text-[11px] text-red-600 hover:underline flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Hapus Semua</span>
+                      </button>
+                    )
                   )}
                 </div>
 

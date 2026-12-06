@@ -5,6 +5,7 @@ import { Gift, Copy, Check, MapPin, ChevronDown, ChevronUp, Wifi } from "lucide-
 import { SectionDivider, RubElHizb } from "./IslamicOrnaments";
 import { ScrollReveal } from "./ScrollReveal";
 import { BankAccount } from "@/config/invitation";
+import { copyToClipboardSafe } from "@/lib/clipboard";
 
 function EmvChipSvg() {
   return (
@@ -51,16 +52,20 @@ export function GiftSection({ bankAccounts, physicalGiftAddress }: GiftSectionPr
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
-  const handleCopy = (text: string, index: number) => {
-    navigator.clipboard.writeText(text);
-    setCopiedIndex(index);
-    setTimeout(() => setCopiedIndex(null), 2500);
+  const handleCopy = async (text: string, index: number) => {
+    const ok = await copyToClipboardSafe(text);
+    if (ok) {
+      setCopiedIndex(index);
+      setTimeout(() => setCopiedIndex(null), 2500);
+    }
   };
 
-  const handleCopyAddress = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedAddress(true);
-    setTimeout(() => setCopiedAddress(false), 2500);
+  const handleCopyAddress = async (text: string) => {
+    const ok = await copyToClipboardSafe(text);
+    if (ok) {
+      setCopiedAddress(true);
+      setTimeout(() => setCopiedAddress(false), 2500);
+    }
   };
 
   return (

@@ -77,6 +77,8 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
   const [message, setMessage] = useState("");
   const [wishes, setWishes] = useState<GuestWish[]>(INITIAL_WISHES);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isUsingFirebase, setIsUsingFirebase] = useState(false);
 
   useEffect(() => {
@@ -137,26 +139,33 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !message.trim()) return;
+    if (isSubmitting || !name.trim() || !message.trim()) return;
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    const effectivePax = status === "tidak_hadir" ? 0 : pax;
 
     if (db) {
       try {
         await addDoc(collection(db, "wishes"), {
           name: name.trim(),
           status,
-          pax,
+          pax: effectivePax,
           message: message.trim(),
           createdAt: serverTimestamp(),
         });
       } catch (err) {
         console.error("Error adding wish to Firebase:", err);
+        setSubmitError("Gagal menyimpan ucapan ke server. Silakan periksa koneksi internet dan coba lagi.");
+        setIsSubmitting(false);
+        return;
       }
     } else {
       const newWish: GuestWish = {
         id: Date.now().toString(),
         name: name.trim(),
         status,
-        pax,
+        pax: effectivePax,
         message: message.trim(),
         timestamp: "Baru saja",
       };
@@ -180,6 +189,7 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
       // ignore
     }
 
+    setIsSubmitting(false);
     setIsSubmitted(true);
     setMessage("");
     setTimeout(() => setIsSubmitted(false), 5000);
@@ -239,6 +249,7 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
               <input
                 type="text"
                 required
+                maxLength={80}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Contoh: Abdullah & Keluarga"
@@ -382,6 +393,7 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
             <textarea
               required
               rows={3}
+              maxLength={500}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Tuliskan untaian doa dan ucapan restu yang tulus untuk kedua mempelai..."
@@ -391,12 +403,19 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
 
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-gold-gradient hover:bg-gold-gradient-shine text-islamic-emerald font-semibold text-sm tracking-wide shadow-md transition-all duration-300 hover:scale-[1.01] active:scale-95 shimmer-btn"
+            disabled={isSubmitting}
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-gold-gradient hover:bg-gold-gradient-shine text-islamic-emerald font-semibold text-sm tracking-wide shadow-md transition-all duration-300 hover:scale-[1.01] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed shimmer-btn"
           >
             <Send className="w-4 h-4 text-islamic-emerald" />
-            <span>Kirim Doa Restu &amp; Konfirmasi</span>
+            <span>{isSubmitting ? "Mengirim Doa..." : "Kirim Doa Restu & Konfirmasi"}</span>
           </button>
         </form>
+
+        {submitError && (
+          <div className="mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-300 text-xs text-rose-800 font-medium animate-fade-in shadow-sm">
+            {submitError}
+          </div>
+        )}
 
         {isSubmitted && (
           <div className="mt-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center gap-2.5 text-xs text-emerald-800 font-medium animate-fade-in shadow-sm">

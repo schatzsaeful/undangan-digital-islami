@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { invitationConfig } from "@/config/invitation";
 import { db } from "@/lib/firebase";
+import { copyToClipboardSafe } from "@/lib/clipboard";
 import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "firebase/firestore";
 import {
   BotanicalLeafBranch,
@@ -81,6 +82,8 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
   const [rsvpPax, setRsvpPax] = useState(2);
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [isRsvpSubmitted, setIsRsvpSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isUsingFirebase, setIsUsingFirebase] = useState(false);
   const [wishesList, setWishesList] = useState<
     {
@@ -191,8 +194,9 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
     }
   };
 
-  const copyToClipboard = (text: string, type: "account" | "address", id?: string) => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = async (text: string, type: "account" | "address", id?: string) => {
+    const ok = await copyToClipboardSafe(text);
+    if (!ok) return;
     if (type === "account" && id) {
       setCopiedAccount(id);
       setTimeout(() => setCopiedAccount(null), 2500);
@@ -204,32 +208,40 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
   const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rsvpName.trim() || !rsvpMessage.trim()) return;
+    if (isSubmitting || !rsvpName.trim() || !rsvpMessage.trim()) return;
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    const effectivePax = rsvpStatus === "tidak_hadir" ? 0 : rsvpPax;
 
     if (db) {
       try {
         await addDoc(collection(db, "wishes"), {
           name: rsvpName.trim(),
           status: rsvpStatus,
-          pax: rsvpPax,
+          pax: effectivePax,
           message: rsvpMessage.trim(),
           createdAt: serverTimestamp(),
         });
       } catch (err) {
         console.error("Error adding wish to Firebase:", err);
+        setSubmitError("Gagal menyimpan ucapan. Periksa koneksi internet dan coba lagi.");
+        setIsSubmitting(false);
+        return;
       }
     } else {
       const newWish = {
         id: Date.now().toString(),
         name: rsvpName.trim(),
         status: rsvpStatus,
-        pax: rsvpPax,
+        pax: effectivePax,
         message: rsvpMessage.trim(),
         time: "Baru saja",
       };
       setWishesList([newWish, ...wishesList]);
     }
 
+    setIsSubmitting(false);
     setRsvpMessage("");
     setIsRsvpSubmitted(true);
     setTimeout(() => setIsRsvpSubmitted(false), 5000);
@@ -815,6 +827,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
               <input
                 type="text"
                 required
+                maxLength={80}
                 value={rsvpName}
                 onChange={(e) => setRsvpName(e.target.value)}
                 placeholder="Contoh: Bpk. Ahmad & Keluarga"
@@ -874,6 +887,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
               <textarea
                 required
                 rows={3}
+                maxLength={500}
                 value={rsvpMessage}
                 onChange={(e) => setRsvpMessage(e.target.value)}
                 placeholder="Tuliskan doa restu untuk Heri & Asri..."
@@ -883,11 +897,18 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white font-semibold text-xs tracking-wider shadow-md transition active:scale-95 flex items-center justify-center gap-2 shimmer-btn"
+              disabled={isSubmitting}
+              className="w-full py-3 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white font-semibold text-xs tracking-wider shadow-md transition active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 shimmer-btn"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Kirim Konfirmasi &amp; Doa</span>
+              <span>{isSubmitting ? "Mengirim..." : "Kirim Konfirmasi & Doa"}</span>
             </button>
+
+            {submitError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {submitError}
+              </div>
+            )}
 
             {isRsvpSubmitted && (
               <div className="p-3 rounded-xl bg-[#E8EFE9] text-[#253B30] text-xs flex items-center gap-2">
