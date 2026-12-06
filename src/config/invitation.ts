@@ -107,7 +107,6 @@ export const invitationConfig: InvitationConfig = {
     motherName: "Suminem",
     orderInFamily: "Putra dari",
     photo: "/images/groom-avatar.png",
-    instagram: "https://instagram.com",
   },
   bride: {
     fullName: "Asri Agustini, S.Pd.",
@@ -116,7 +115,6 @@ export const invitationConfig: InvitationConfig = {
     motherName: "(Alm) Karwati",
     orderInFamily: "Putri bungsu dari",
     photo: "/images/bride-avatar.png",
-    instagram: "https://instagram.com",
   },
   mainDate: "2026-12-19T10:00:00",
   events: {
@@ -124,7 +122,7 @@ export const invitationConfig: InvitationConfig = {
       title: "Akad Nikah",
       date: "Sabtu, 12 Desember 2026",
       isoDate: "2026-12-12T08:00:00",
-      time: "08.00 - 10.00 WIB",
+      time: "08.00 WIB - Selesai",
       locationName: "Gedung Bapermin",
       address: "Jl. Pramuka, No. 16, Majalengka Kulon, Majalengka",
       mapsUrl: "https://maps.google.com/?q=Gedung+Bapermin+Majalengka",

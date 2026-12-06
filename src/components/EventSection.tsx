@@ -62,7 +62,7 @@ export function EventSection({ akad, resepsi }: EventSectionProps) {
                 href={akad.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-islamic-emerald hover:bg-islamic-deep text-gold-200 hover:text-white text-xs font-medium transition-all shadow-sm active:scale-95"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-islamic-emerald hover:bg-islamic-deep text-gold-200 hover:text-white text-xs font-medium transition-all shadow-sm active:scale-95 shimmer-btn"
               >
                 <Navigation className="w-3.5 h-3.5" />
                 <span>Petunjuk Arah</span>
@@ -122,7 +122,7 @@ export function EventSection({ akad, resepsi }: EventSectionProps) {
                 href={resepsi.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-islamic-emerald hover:bg-islamic-deep text-gold-200 hover:text-white text-xs font-medium transition-all shadow-sm active:scale-95"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-islamic-emerald hover:bg-islamic-deep text-gold-200 hover:text-white text-xs font-medium transition-all shadow-sm active:scale-95 shimmer-btn"
               >
                 <Navigation className="w-3.5 h-3.5" />
                 <span>Petunjuk Arah</span>

@@ -22,8 +22,11 @@ import {
   Shirt,
   Utensils,
   HeartHandshake,
+  Cloud,
 } from "lucide-react";
 import { invitationConfig } from "@/config/invitation";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "firebase/firestore";
 import {
   BotanicalLeafBranch,
   BotanicalCorner,
@@ -78,32 +81,66 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
   const [rsvpPax, setRsvpPax] = useState(2);
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [isRsvpSubmitted, setIsRsvpSubmitted] = useState(false);
-  const [wishesList, setWishesList] = useState([
+  const [isUsingFirebase, setIsUsingFirebase] = useState(false);
+  const [wishesList, setWishesList] = useState<
+    {
+      id: string;
+      name: string;
+      status: "hadir" | "ragu" | "tidak_hadir";
+      pax: number;
+      message: string;
+      time: string;
+    }[]
+  >([
     {
       id: "1",
-      name: "Keluarga Besar Bpk. Darmawan",
+      name: "Keluarga Besar",
       status: "hadir",
       pax: 2,
       message: "Barakallahu laka wa baraka 'alaika wa jama'a bainakuma fii khoir. Selamat menempuh hidup baru Heri & Asri!",
       time: "1 jam lalu",
     },
-    {
-      id: "2",
-      name: "dr. Rian & Sahabat Kampus",
-      status: "hadir",
-      pax: 2,
-      message: "Masya Allah tabarakallah, ikut berbahagia untuk kalian berdua! Semoga sakinah, mawaddah, warahmah selamanya.",
-      time: "2 jam lalu",
-    },
-    {
-      id: "3",
-      name: "Siti Rahmawati",
-      status: "hadir",
-      pax: 1,
-      message: "Selamat Asri cantik! Lancar sampai hari-H, doa terbaik menyertai langkah suci kalian berdua.",
-      time: "5 jam lalu",
-    },
   ]);
+
+  // Connect to Firestore real-time for RSVP
+  useEffect(() => {
+    if (db) {
+      setIsUsingFirebase(true);
+      try {
+        const q = query(collection(db, "wishes"), orderBy("createdAt", "desc"));
+        const unsubscribe = onSnapshot(
+          q,
+          (snapshot) => {
+            const list = snapshot.docs.map((doc) => {
+              const data = doc.data();
+              return {
+                id: doc.id,
+                name: data.name || "Tamu Undangan",
+                status: (data.status || "hadir") as "hadir" | "ragu" | "tidak_hadir",
+                pax: data.pax || 1,
+                message: data.message || "",
+                time: data.createdAt?.toDate
+                  ? new Intl.DateTimeFormat("id-ID", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(data.createdAt.toDate())
+                  : "Baru saja",
+              };
+            });
+            if (list.length > 0) {
+              setWishesList(list);
+            }
+          },
+          () => {
+            setIsUsingFirebase(false);
+          }
+        );
+        return () => unsubscribe();
+      } catch {
+        setIsUsingFirebase(false);
+      }
+    }
+  }, []);
 
   // Scroll Progress listener
   useEffect(() => {
@@ -165,21 +202,37 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
     }
   };
 
-  const handleRsvpSubmit = (e: React.FormEvent) => {
+  const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rsvpName.trim() || !rsvpMessage.trim()) return;
 
-    const newWish = {
-      id: Date.now().toString(),
-      name: rsvpName.trim(),
-      status: rsvpStatus,
-      pax: rsvpPax,
-      message: rsvpMessage.trim(),
-      time: "Baru saja",
-    };
+    if (db) {
+      try {
+        await addDoc(collection(db, "wishes"), {
+          name: rsvpName.trim(),
+          status: rsvpStatus,
+          pax: rsvpPax,
+          message: rsvpMessage.trim(),
+          createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        console.error("Error adding wish to Firebase:", err);
+      }
+    } else {
+      const newWish = {
+        id: Date.now().toString(),
+        name: rsvpName.trim(),
+        status: rsvpStatus,
+        pax: rsvpPax,
+        message: rsvpMessage.trim(),
+        time: "Baru saja",
+      };
+      setWishesList([newWish, ...wishesList]);
+    }
 
-    setWishesList([newWish, ...wishesList]);
+    setRsvpMessage("");
     setIsRsvpSubmitted(true);
+    setTimeout(() => setIsRsvpSubmitted(false), 5000);
     try {
       confetti({
         particleCount: 50,
@@ -294,7 +347,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
       <main className="relative z-10 max-w-xl mx-auto px-4 pb-24 space-y-16 sm:space-y-20 pt-8">
         {/* HERO SECTION */}
         <section className="text-center pt-8 sm:pt-12">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#7D9D8B]/30 bg-white/80 text-[#4A6354] text-[11px] font-medium tracking-widest uppercase mb-6 shadow-xs">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#7D9D8B]/30 bg-white/80 text-[#4A6354] text-[11px] font-medium tracking-widest uppercase mb-6 shadow-sm">
             <BotanicalLeafBranch className="w-3.5 h-3.5 text-[#4A6354]" />
             <span>Pernikahan Suci &amp; Penuh Berkah</span>
             <BotanicalLeafBranch className="w-3.5 h-3.5 text-[#4A6354] scale-x-[-1]" />
@@ -330,7 +383,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
         </section>
 
         {/* COUNTDOWN TIMER */}
-        <section className="text-center p-6 sm:p-8 rounded-3xl bg-white/80 border border-[#7D9D8B]/25 shadow-sm backdrop-blur-xs">
+        <section className="text-center p-6 sm:p-8 rounded-3xl bg-white/85 border border-[#7D9D8B]/25 shadow-sm backdrop-blur-sm">
           <p className="text-[11px] uppercase tracking-widest text-[#7D9D8B] font-bold mb-4">
             Hitung Mundur Hari Bahagia
           </p>
@@ -341,8 +394,8 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
               { val: timeLeft.minutes, label: "Menit" },
               { val: timeLeft.seconds, label: "Detik" },
             ].map((item, idx) => (
-              <div key={idx} className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#7D9D8B]/25 text-center">
-                <span className="block font-serif font-bold text-2xl sm:text-3xl text-[#253B30]">
+              <div key={idx} className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#7D9D8B]/25 text-center shadow-sm">
+                <span className="block font-serif font-bold text-2xl sm:text-3xl text-[#253B30] tabular-nums tracking-tight">
                   {String(item.val).padStart(2, "0")}
                 </span>
                 <span className="text-[10px] uppercase tracking-widest text-[#5C6D64] font-medium">
@@ -356,7 +409,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
             href={invitationConfig.events.resepsi.calendarUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#4A6354] hover:bg-[#394E42] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#4A6354] hover:bg-[#394E42] text-white text-xs font-semibold shadow-sm hover:shadow-md transition-all active:scale-95 shimmer-btn"
           >
             <Calendar className="w-3.5 h-3.5" />
             <span>Simpan di Google Calendar</span>
@@ -525,7 +578,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
                   href={invitationConfig.events.akad.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white text-xs font-medium shadow-xs transition-all active:scale-95"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white text-xs font-medium shadow-sm transition-all active:scale-95"
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>Petunjuk Arah Google Maps</span>
@@ -567,7 +620,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
                   href={invitationConfig.events.resepsi.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B57E70] hover:bg-[#9E6759] text-white text-xs font-medium shadow-xs transition-all active:scale-95"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B57E70] hover:bg-[#9E6759] text-white text-xs font-medium shadow-sm transition-all active:scale-95"
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>Petunjuk Arah Google Maps</span>
@@ -627,7 +680,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
             {invitationConfig.bankAccounts.map((bank, idx) => (
               <div
                 key={idx}
-                className="p-5 rounded-3xl bg-white border border-[#7D9D8B]/25 shadow-xs text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-5 rounded-3xl bg-white border border-[#7D9D8B]/25 shadow-sm text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A6354] bg-[#E8EFE9] px-2.5 py-0.5 rounded-full">
@@ -661,7 +714,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
             {/* Kado Fisik */}
             {invitationConfig.physicalGiftAddress && (
-              <div className="p-5 rounded-3xl bg-white border border-[#B57E70]/30 shadow-xs text-left space-y-3">
+              <div className="p-5 rounded-3xl bg-white border border-[#B57E70]/30 shadow-sm text-left space-y-3">
                 <div className="flex items-center gap-2">
                   <Gift className="w-4 h-4 text-[#B57E70]" />
                   <span className="font-serif font-bold text-sm text-[#253B30]">
@@ -785,7 +838,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
                     onClick={() => setRsvpStatus(st.id as any)}
                     className={`p-2.5 rounded-xl text-[11px] font-semibold border transition text-center ${
                       rsvpStatus === st.id
-                        ? "bg-[#4A6354] text-white border-[#4A6354] shadow-xs"
+                        ? "bg-[#4A6354] text-white border-[#4A6354] shadow-sm"
                         : "bg-[#FAF7F2] text-[#5C6D64] border-[#7D9D8B]/20 hover:border-[#7D9D8B]/50"
                     }`}
                   >
@@ -830,7 +883,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white font-semibold text-xs tracking-wider shadow-md transition active:scale-98 flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white font-semibold text-xs tracking-wider shadow-md transition active:scale-95 flex items-center justify-center gap-2 shimmer-btn"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Kirim Konfirmasi &amp; Doa</span>
@@ -846,34 +899,53 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
           {/* List of wishes */}
           <div className="space-y-3">
-            <p className="text-xs font-bold text-[#253B30] uppercase tracking-wider text-center">
-              Ucapan Doa ({wishesList.length})
-            </p>
+            <div className="flex items-center justify-center gap-2">
+              <p className="text-xs font-bold text-[#253B30] uppercase tracking-wider text-center">
+                Ucapan Doa ({wishesList.length})
+              </p>
+              {isUsingFirebase && (
+                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  <Cloud className="w-3 h-3 text-emerald-600" />
+                  <span>Realtime</span>
+                </span>
+              )}
+            </div>
             <div className="max-h-80 overflow-y-auto space-y-3 pr-1">
-              {wishesList.map((wish) => (
-                <div key={wish.id} className="p-4 rounded-2xl bg-white border border-[#7D9D8B]/20 text-left space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-serif font-bold text-xs text-[#253B30]">
-                      {wish.name}
-                    </span>
-                    <span
-                      className={`text-[9.5px] font-semibold px-2 py-0.5 rounded-full ${
-                        wish.status === "hadir"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : wish.status === "ragu"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-rose-100 text-rose-800"
-                      }`}
-                    >
-                      {wish.status === "hadir" ? "Hadir" : wish.status === "ragu" ? "Ragu" : "Berhalangan"}
-                    </span>
+              {wishesList.map((wish) => {
+                const borderAccent =
+                  wish.status === "hadir"
+                    ? "border-l-4 border-l-[#4A6354]"
+                    : wish.status === "ragu"
+                    ? "border-l-4 border-l-amber-500"
+                    : "border-l-4 border-l-[#B57E70]";
+                return (
+                  <div
+                    key={wish.id}
+                    className={`p-4 rounded-2xl bg-white border border-[#7D9D8B]/20 shadow-sm text-left space-y-1 ${borderAccent}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-serif font-bold text-xs text-[#253B30]">
+                        {wish.name}
+                      </span>
+                      <span
+                        className={`text-[9.5px] font-semibold px-2 py-0.5 rounded-full ${
+                          wish.status === "hadir"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : wish.status === "ragu"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-rose-100 text-rose-800"
+                        }`}
+                      >
+                        {wish.status === "hadir" ? "Hadir" : wish.status === "ragu" ? "Ragu" : "Berhalangan"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#5C6D64] leading-relaxed italic whitespace-pre-line">
+                      &ldquo;{wish.message}&rdquo;
+                    </p>
+                    <p className="text-[10px] text-[#7D9D8B]">{wish.time}</p>
                   </div>
-                  <p className="text-xs text-[#5C6D64] leading-relaxed italic">
-                    &ldquo;{wish.message}&rdquo;
-                  </p>
-                  <p className="text-[10px] text-[#7D9D8B]">{wish.time}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>

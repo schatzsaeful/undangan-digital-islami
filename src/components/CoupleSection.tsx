@@ -72,7 +72,7 @@ export function CoupleSection({ groom, bride, quranVerse }: CoupleSectionProps) 
         <ScrollReveal animation="fade-up" delay={150} className="w-full h-full flex flex-col">
           <div className="flex flex-col items-center justify-between p-8 rounded-3xl glass-card ornate-border hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group h-full">
             <div className="flex flex-col items-center w-full">
-              <div className="relative w-44 h-44 sm:w-48 sm:h-48 p-1.5 rounded-full bg-gradient-to-tr from-gold-500 via-gold-200 to-islamic-forest shadow-lg mb-6 transition-transform duration-500 group-hover:scale-105">
+              <div className="relative w-44 h-44 sm:w-48 sm:h-48 p-1.5 rounded-full bg-gradient-to-tr from-gold-500 via-gold-200 to-islamic-forest shadow-lg ring-4 ring-gold-300/25 mb-6 transition-transform duration-500 group-hover:scale-105">
                 <div className="relative w-full h-full rounded-full overflow-hidden border-2 border-white/90 bg-gradient-to-b from-[#eaf2ee] via-[#f7f5ef] to-[#efe9dc]">
                   <Image
                     src="/images/groom-avatar.png"
@@ -120,7 +120,7 @@ export function CoupleSection({ groom, bride, quranVerse }: CoupleSectionProps) 
         <ScrollReveal animation="fade-up" delay={300} className="w-full h-full flex flex-col">
           <div className="flex flex-col items-center justify-between p-8 rounded-3xl glass-card ornate-border hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group h-full">
             <div className="flex flex-col items-center w-full">
-              <div className="relative w-44 h-44 sm:w-48 sm:h-48 p-1.5 rounded-full bg-gradient-to-tr from-gold-500 via-gold-200 to-islamic-forest shadow-lg mb-6 transition-transform duration-500 group-hover:scale-105">
+              <div className="relative w-44 h-44 sm:w-48 sm:h-48 p-1.5 rounded-full bg-gradient-to-tr from-gold-500 via-gold-200 to-islamic-forest shadow-lg ring-4 ring-gold-300/25 mb-6 transition-transform duration-500 group-hover:scale-105">
                 <div className="relative w-full h-full rounded-full overflow-hidden border-2 border-white/90 bg-gradient-to-b from-[#eaf2ee] via-[#f7f5ef] to-[#efe9dc]">
                   <Image
                     src="/images/bride-avatar.png"

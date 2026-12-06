@@ -179,7 +179,7 @@ export function BismillahFloral({ className = "w-full text-emerald-800" }: { cla
   return (
     <div className={`flex flex-col items-center justify-center gap-2 ${className}`}>
       <span
-        className="font-arabic text-2xl sm:text-3xl text-center leading-loose text-emerald-900/90 drop-shadow-xs"
+        className="font-arabic text-2xl sm:text-3xl text-center leading-loose text-emerald-900/90 drop-shadow-sm"
         dir="rtl"
         lang="ar"
       >

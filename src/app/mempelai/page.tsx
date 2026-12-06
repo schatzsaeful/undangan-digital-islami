@@ -25,6 +25,7 @@ import {
   CheckCircle,
   Info,
   Palette,
+  Lock,
 } from "lucide-react";
 import { invitationConfig } from "@/config/invitation";
 import { RubElHizb } from "@/components/IslamicOrnaments";
@@ -112,7 +113,12 @@ const PLACEHOLDER_TAGS = [
   { tag: "{mempelai}", desc: "Nama Singkat Mempelai" },
 ];
 
+const PORTAL_PIN = "191226"; // Tanggal Walimatul 'Urs 19-12-26
+
 export default function MempelaiPortalPage() {
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [pinError, setPinError] = useState(false);
   const [activeTab, setActiveTab] = useState<"generator" | "rsvp" | "theme">("generator");
 
   // Generator State
@@ -145,6 +151,15 @@ export default function MempelaiPortalPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       setBaseUrl(window.location.origin);
+
+      // Check session unlock state
+      try {
+        if (sessionStorage.getItem("walimah_portal_unlocked") === "true") {
+          setIsUnlocked(true);
+        }
+      } catch {
+        // ignore
+      }
 
       // Load Guest History
       try {
@@ -383,6 +398,84 @@ export default function MempelaiPortalPage() {
       w.message.toLowerCase().includes(searchRsvp.toLowerCase());
     return matchesFilter && matchesSearch;
   });
+
+  const handleUnlockSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput.trim() === PORTAL_PIN) {
+      setIsUnlocked(true);
+      setPinError(false);
+      try {
+        sessionStorage.setItem("walimah_portal_unlocked", "true");
+      } catch {
+        // ignore
+      }
+    } else {
+      setPinError(true);
+    }
+  };
+
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-screen bg-islamic-ivory text-islamic-emerald flex items-center justify-center p-4 islamic-pattern">
+        <div className="w-full max-w-md p-7 sm:p-8 rounded-3xl glass-card ornate-border shadow-xl text-center space-y-5 animate-fade-up">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-islamic-emerald text-gold-300 flex items-center justify-center shadow-md border border-gold-400/50">
+            <Lock className="w-6 h-6" />
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-gold-700">
+              Akses Terbatas
+            </p>
+            <h1 className="font-serif text-2xl sm:text-3xl font-extrabold text-islamic-emerald">
+              Portal Khusus Mempelai
+            </h1>
+            <p className="text-xs text-islamic-forest/75 leading-relaxed">
+              Masukkan PIN keamanan untuk mengelola undangan WhatsApp dan melihat rekapitulasi RSVP tamu.
+            </p>
+          </div>
+
+          <form onSubmit={handleUnlockSubmit} className="space-y-4">
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={8}
+              value={pinInput}
+              onChange={(e) => {
+                setPinInput(e.target.value);
+                setPinError(false);
+              }}
+              placeholder="Masukkan PIN (6 digit)"
+              className="w-full text-center tracking-[0.4em] font-mono text-lg py-3 px-4 rounded-xl border border-gold-300 bg-white text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm"
+              autoFocus
+            />
+
+            {pinError && (
+              <p className="text-xs text-rose-600 font-medium animate-fade-in">
+                PIN tidak sesuai. Silakan coba lagi.
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-3 px-6 rounded-full bg-gold-gradient hover:bg-gold-gradient-shine text-islamic-emerald font-bold text-sm tracking-wide shadow-md transition-all active:scale-95 shimmer-btn"
+            >
+              Buka Portal Mempelai
+            </button>
+          </form>
+
+          <div className="pt-2 border-t border-gold-200/70">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-islamic-forest/75 hover:text-islamic-emerald transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Kembali ke Halaman Undangan</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-islamic-ivory text-islamic-emerald p-3.5 sm:p-6 md:p-8 islamic-pattern pb-20">

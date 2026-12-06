@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   Layers,
   Smartphone,
-  Music,
   MapPin,
   Calendar,
   Gift,
@@ -41,7 +40,7 @@ Link Demo: ${typeof window !== "undefined" ? window.location.origin : ""}/templa
 🌿 *Pilihan 2: Sage Botanical & Romantic Editorial (Alam Lembut & Modern)*
 Link Demo: ${typeof window !== "undefined" ? window.location.origin : ""}/template/sage-botanical
 
-Silakan buka masing-masing link di atas lewat HP kalian, nikmati alunan musik, dan rasakan perbedaannya. Beritahu kami ya mana tema yang paling kalian sukai! 🙏✨`;
+Silakan buka masing-masing link di atas lewat HP kalian, dan rasakan perbedaannya. Beritahu kami ya mana tema yang paling kalian sukai! 🙏✨`;
 
   const handleCopyWaMessage = () => {
     navigator.clipboard.writeText(shareWhatsAppMessage);
@@ -115,10 +114,10 @@ Silakan buka masing-masing link di atas lewat HP kalian, nikmati alunan musik, d
               {/* Color Swatches */}
               <div className="flex items-center gap-2 mt-5">
                 <span className="text-[11px] text-slate-300 font-medium mr-1">Palet:</span>
-                <div className="w-6 h-6 rounded-full bg-[#0B2B26] border border-white/40 shadow-xs" title="Deep Emerald (#0B2B26)" />
-                <div className="w-6 h-6 rounded-full bg-[#163832] border border-white/40 shadow-xs" title="Islamic Forest (#163832)" />
-                <div className="w-6 h-6 rounded-full bg-[#C59325] border border-white/40 shadow-xs" title="Rich Gold (#C59325)" />
-                <div className="w-6 h-6 rounded-full bg-[#FDFBF7] border border-white/40 shadow-xs" title="Ivory Cream (#FDFBF7)" />
+                <div className="w-6 h-6 rounded-full bg-[#0B2B26] border border-white/40 shadow-sm" title="Deep Emerald (#0B2B26)" />
+                <div className="w-6 h-6 rounded-full bg-[#163832] border border-white/40 shadow-sm" title="Islamic Forest (#163832)" />
+                <div className="w-6 h-6 rounded-full bg-[#C59325] border border-white/40 shadow-sm" title="Rich Gold (#C59325)" />
+                <div className="w-6 h-6 rounded-full bg-[#FDFBF7] border border-white/40 shadow-sm" title="Ivory Cream (#FDFBF7)" />
               </div>
             </div>
 
@@ -214,10 +213,10 @@ Silakan buka masing-masing link di atas lewat HP kalian, nikmati alunan musik, d
               {/* Color Swatches */}
               <div className="flex items-center gap-2 mt-5">
                 <span className="text-[11px] text-emerald-100 font-medium mr-1">Palet:</span>
-                <div className="w-6 h-6 rounded-full bg-[#4A6354] border border-white/40 shadow-xs" title="Deep Sage Olive (#4A6354)" />
-                <div className="w-6 h-6 rounded-full bg-[#7D9D8B] border border-white/40 shadow-xs" title="Soft Eucalyptus (#7D9D8B)" />
-                <div className="w-6 h-6 rounded-full bg-[#B57E70] border border-white/40 shadow-xs" title="Dusty Rose (#B57E70)" />
-                <div className="w-6 h-6 rounded-full bg-[#FAF7F2] border border-white/40 shadow-xs" title="Linen Alabaster (#FAF7F2)" />
+                <div className="w-6 h-6 rounded-full bg-[#4A6354] border border-white/40 shadow-sm" title="Deep Sage Olive (#4A6354)" />
+                <div className="w-6 h-6 rounded-full bg-[#7D9D8B] border border-white/40 shadow-sm" title="Soft Eucalyptus (#7D9D8B)" />
+                <div className="w-6 h-6 rounded-full bg-[#B57E70] border border-white/40 shadow-sm" title="Dusty Rose (#B57E70)" />
+                <div className="w-6 h-6 rounded-full bg-[#FAF7F2] border border-white/40 shadow-sm" title="Linen Alabaster (#FAF7F2)" />
               </div>
             </div>
 
@@ -289,7 +288,7 @@ Silakan buka masing-masing link di atas lewat HP kalian, nikmati alunan musik, d
         </div>
 
         {/* Feature Comparison Matrix */}
-        <section className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+        <section className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
           <div className="text-center space-y-1">
             <h3 className="font-serif font-bold text-xl sm:text-2xl text-slate-900">
               Fitur Lengkap di Kedua Template
@@ -301,7 +300,7 @@ Silakan buka masing-masing link di atas lewat HP kalian, nikmati alunan musik, d
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
             {[
-              { icon: Music, title: "Musik Latar Otomatis", desc: "Putar lagu dengan tombol floating audio" },
+              { icon: Heart, title: "Ilustrasi Syar'i", desc: "Potret ilustrasi tanpa wajah sesuai adab" },
               { icon: Calendar, title: "Countdown & Kalender", desc: "Hitung mundur & add to Google Calendar" },
               { icon: MapPin, title: "Integrasi Google Maps", desc: "Titik lokasi akurat & petunjuk arah" },
               { icon: Gift, title: "Amplop Digital 1-Klik", desc: "Salin nomor rekening & kirim kado" },
