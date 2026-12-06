@@ -8,8 +8,6 @@ import {
   Clock,
   MapPin,
   Heart,
-  Volume2,
-  VolumeX,
   Copy,
   Check,
   ExternalLink,
@@ -21,7 +19,6 @@ import {
   CheckCircle2,
   Share2,
   Mail,
-  X,
   Shirt,
   Utensils,
   HeartHandshake,
@@ -61,12 +58,7 @@ interface SageBotanicalInvitationProps {
 export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotanicalInvitationProps) {
   const [guestName, setGuestName] = useState(propGuestName || "");
   const [isOpen, setIsOpen] = useState(false);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
-  const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
-
-  // Gallery Lightbox state
-  const [selectedPhoto, setSelectedPhoto] = useState<{ url: string; caption: string } | null>(null);
 
   // Copy feedback states
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
@@ -113,18 +105,6 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
     },
   ]);
 
-  // Audio setup
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const audio = new Audio(invitationConfig.audio.src);
-      audio.loop = true;
-      setAudioElement(audio);
-      return () => {
-        audio.pause();
-      };
-    }
-  }, []);
-
   // Scroll Progress listener
   useEffect(() => {
     const handleScroll = () => {
@@ -162,12 +142,6 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
   const handleOpenInvitation = () => {
     setIsOpen(true);
-    if (audioElement) {
-      audioElement
-        .play()
-        .then(() => setIsPlayingAudio(true))
-        .catch(() => setIsPlayingAudio(false));
-    }
     try {
       confetti({
         particleCount: 85,
@@ -177,19 +151,6 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
       });
     } catch {
       // ignore
-    }
-  };
-
-  const handleToggleAudio = () => {
-    if (!audioElement) return;
-    if (isPlayingAudio) {
-      audioElement.pause();
-      setIsPlayingAudio(false);
-    } else {
-      audioElement
-        .play()
-        .then(() => setIsPlayingAudio(true))
-        .catch(() => setIsPlayingAudio(false));
     }
   };
 
@@ -249,24 +210,6 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
           className="fixed top-0 left-0 h-1 bg-gradient-to-r from-[#7D9D8B] via-[#B57E70] to-[#4A6354] z-50 transition-all duration-150"
           style={{ width: `${scrollProgress}%` }}
         />
-      )}
-
-      {/* Floating Audio Controller */}
-      {isOpen && (
-        <button
-          onClick={handleToggleAudio}
-          className="fixed bottom-6 right-5 z-40 flex items-center gap-2 p-3 rounded-full bg-white/90 backdrop-blur-md border border-[#7D9D8B]/40 shadow-lg text-[#253B30] hover:scale-105 active:scale-95 transition-all group"
-          title={isPlayingAudio ? "Jeda Musik" : "Putar Musik"}
-        >
-          {isPlayingAudio ? (
-            <Volume2 className="w-4 h-4 text-[#4A6354] animate-pulse" />
-          ) : (
-            <VolumeX className="w-4 h-4 text-[#B57E70]" />
-          )}
-          <span className="text-[11px] font-medium pr-1 hidden sm:inline text-[#4A6354]">
-            {isPlayingAudio ? "Musik Aktif" : "Musik Mati"}
-          </span>
-        </button>
       )}
 
       {/* 1. COVER / AMPLOP ELEGAN DENGAN WAX SEAL */}
@@ -667,72 +610,6 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
             </div>
           </section>
         )}
-
-        {/* PHOTO GALLERY */}
-        <section className="space-y-6">
-          <div className="text-center space-y-2">
-            <BotanicalLeafBranch className="w-6 h-6 mx-auto text-[#7D9D8B]" />
-            <h2 className="font-serif italic text-2xl sm:text-3xl font-bold text-[#253B30]">
-              Galeri Kenangan
-            </h2>
-            <p className="text-xs text-[#5C6D64]">
-              Potret kebersamaan dan doa dalam menyambut hari bahagia:
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {invitationConfig.galleries.map((img, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setSelectedPhoto(img)}
-                className="group relative aspect-square rounded-2xl overflow-hidden bg-[#FAF7F2] border border-[#7D9D8B]/20 shadow-xs hover:shadow-md transition-all cursor-pointer"
-              >
-                <Image
-                  src={img.url}
-                  alt={img.caption}
-                  fill
-                  sizes="(max-width: 640px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-108"
-                />
-                <div className="absolute inset-0 bg-[#253B30]/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5 text-left text-white text-[11px] font-medium">
-                  <span className="truncate">{img.caption}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Lightbox Modal */}
-          {selectedPhoto && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm animate-fade-in"
-              onClick={() => setSelectedPhoto(null)}
-            >
-              <div
-                className="relative max-w-lg w-full bg-white rounded-3xl overflow-hidden p-3 shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  onClick={() => setSelectedPhoto(null)}
-                  className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/50 text-white hover:bg-black/80 transition"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-                <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden">
-                  <Image
-                    src={selectedPhoto.url}
-                    alt={selectedPhoto.caption}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <p className="p-3 text-center text-xs font-medium text-[#253B30]">
-                  {selectedPhoto.caption}
-                </p>
-              </div>
-            </div>
-          )}
-        </section>
 
         {/* WEDDING GIFT / AMPLOP DIGITAL */}
         <section className="space-y-6 text-center">

@@ -26,12 +26,6 @@ export function QuickNav() {
             Acara
           </a>
           <a
-            href="#cerita"
-            className="px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-gold-50 text-islamic-emerald border border-gold-300 shadow-sm transition-all hover:scale-105 active:scale-95"
-          >
-            Kisah Ta&apos;aruf
-          </a>
-          <a
             href="#nasihat"
             className="px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-gold-50 text-islamic-emerald border border-gold-300 shadow-sm transition-all hover:scale-105 active:scale-95"
           >

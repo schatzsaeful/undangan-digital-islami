@@ -4,13 +4,11 @@ import React, { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { invitationConfig } from "@/config/invitation";
 import { Cover } from "@/components/Cover";
-import { AudioPlayer } from "@/components/AudioPlayer";
 import { HeroSection } from "@/components/HeroSection";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { QuickNav } from "@/components/QuickNav";
 import { CoupleSection } from "@/components/CoupleSection";
 import { EventSection } from "@/components/EventSection";
-import { LoveStorySection } from "@/components/LoveStorySection";
 import { QuotesSection } from "@/components/QuotesSection";
 import { GiftSection } from "@/components/GiftSection";
 import { AdabWalimahSection } from "@/components/AdabWalimahSection";
@@ -26,15 +24,9 @@ function EmeraldGoldContent() {
   const guestName = searchParams.get("to") || searchParams.get("tamu") || searchParams.get("u") || "";
 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
   const handleOpenInvitation = () => {
     setIsCoverOpen(true);
-    setIsPlayingAudio(true);
-  };
-
-  const handleToggleAudio = () => {
-    setIsPlayingAudio((prev) => !prev);
   };
 
   return (
@@ -58,15 +50,6 @@ function EmeraldGoldContent() {
           <ScrollProgress />
           <GoldenStardust />
         </>
-      )}
-
-      {/* Floating Audio Controller */}
-      {isCoverOpen && (
-        <AudioPlayer
-          src={invitationConfig.audio.src}
-          isPlaying={isPlayingAudio}
-          onTogglePlay={handleToggleAudio}
-        />
       )}
 
       {/* Main Invitation Sections */}
@@ -99,9 +82,6 @@ function EmeraldGoldContent() {
           akad={invitationConfig.events.akad}
           resepsi={invitationConfig.events.resepsi}
         />
-
-        {/* Love Story / Ta'aruf Timeline */}
-        <LoveStorySection stories={invitationConfig.stories} />
 
         {/* Quotes & Du'a */}
         <QuotesSection />

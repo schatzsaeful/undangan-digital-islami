@@ -102,7 +102,7 @@ export function Cover({ guestName, groomNick, brideNick, weddingDate, isOpen, on
         </button>
 
         <p className="text-[11px] text-gold-200/60 mt-5 sm:mt-6 tracking-wider font-sans">
-          Sentuh tombol untuk membuka &amp; mendengarkan alunan musik
+          Sentuh tombol untuk membuka undangan digital
         </p>
       </div>
     </div>

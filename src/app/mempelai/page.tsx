@@ -276,11 +276,11 @@ export default function MempelaiPortalPage() {
       .replace(/{nama}/g, formattedGuest)
       .replace(/{sapaan}/g, salutation)
       .replace(/{link}/g, invitationUrl)
-      .replace(/{tanggal}/g, "Sabtu, 12 Desember 2026")
-      .replace(/{waktu}/g, "08.00 WIB s/d Selesai")
+      .replace(/{tanggal}/g, invitationConfig.events.resepsi.date)
+      .replace(/{waktu}/g, invitationConfig.events.resepsi.time)
       .replace(
         /{lokasi}/g,
-        `${invitationConfig.events.akad.locationName} (${invitationConfig.events.akad.address})`
+        `${invitationConfig.events.resepsi.locationName} (${invitationConfig.events.resepsi.address})`
       )
       .replace(
         /{mempelai}/g,

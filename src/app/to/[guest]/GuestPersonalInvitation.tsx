@@ -3,13 +3,11 @@
 import React, { useState } from "react";
 import { invitationConfig } from "@/config/invitation";
 import { Cover } from "@/components/Cover";
-import { AudioPlayer } from "@/components/AudioPlayer";
 import { HeroSection } from "@/components/HeroSection";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { QuickNav } from "@/components/QuickNav";
 import { CoupleSection } from "@/components/CoupleSection";
 import { EventSection } from "@/components/EventSection";
-import { LoveStorySection } from "@/components/LoveStorySection";
 import { QuotesSection } from "@/components/QuotesSection";
 import { GiftSection } from "@/components/GiftSection";
 import { AdabWalimahSection } from "@/components/AdabWalimahSection";
@@ -25,15 +23,9 @@ interface GuestPersonalInvitationProps {
 
 export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationProps) {
   const [isCoverOpen, setIsCoverOpen] = useState(false);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
   const handleOpenInvitation = () => {
     setIsCoverOpen(true);
-    setIsPlayingAudio(true);
-  };
-
-  const handleToggleAudio = () => {
-    setIsPlayingAudio((prev) => !prev);
   };
 
   return (
@@ -54,15 +46,6 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
           <ScrollProgress />
           <GoldenStardust />
         </>
-      )}
-
-      {/* Floating Audio Controller */}
-      {isCoverOpen && (
-        <AudioPlayer
-          src={invitationConfig.audio.src}
-          isPlaying={isPlayingAudio}
-          onTogglePlay={handleToggleAudio}
-        />
       )}
 
       {/* Main Invitation Sections */}
@@ -91,8 +74,6 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
           akad={invitationConfig.events.akad}
           resepsi={invitationConfig.events.resepsi}
         />
-
-        <LoveStorySection stories={invitationConfig.stories} />
 
         {/* Mutiara Sunnah & Hadits Pernikahan (Pengganti Galeri untuk Konsep Syar'i) */}
         <QuotesSection />
