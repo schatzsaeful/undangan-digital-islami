@@ -31,7 +31,7 @@ export function HeroSection({ groom, bride, mainDateFormatted }: HeroSectionProp
 
         {/* Hero Arch Frame with Syar'i Couple Illustration */}
         <ScrollReveal animation="scale-up" delay={200} duration={800} className="my-6 sm:my-8">
-          <div className="relative w-72 sm:w-80 h-84 sm:h-96 rounded-t-full rounded-b-3xl overflow-hidden p-2 bg-gradient-to-b from-gold-400 via-gold-200 to-islamic-forest shadow-2xl animate-float">
+          <div className="relative w-72 sm:w-80 h-[21rem] sm:h-96 rounded-t-full rounded-b-3xl overflow-hidden p-2 bg-gradient-to-b from-gold-400 via-gold-200 to-islamic-forest shadow-2xl animate-float">
             <div className="relative w-full h-full rounded-t-full rounded-b-2xl overflow-hidden border-2 border-white/95">
               <Image
                 src="/images/couple.jpg"

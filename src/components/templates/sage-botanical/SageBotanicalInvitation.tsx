@@ -249,7 +249,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
               {invitationConfig.groom.nickName} &amp; {invitationConfig.bride.nickName}
             </h1>
             <p className="text-xs text-[#5C6D64] font-medium tracking-wide">
-              {invitationConfig.events.akad.date}
+              {invitationConfig.events.resepsi.date}
             </p>
           </div>
 
@@ -303,7 +303,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
           <BismillahFloral className="mb-6" />
 
           {/* Couple Arch Portrait with Botanical Border */}
-          <div className="relative w-64 sm:w-72 h-80 sm:h-88 mx-auto my-6 rounded-t-full rounded-b-3xl overflow-hidden p-2.5 bg-gradient-to-b from-[#7D9D8B]/40 via-[#FAF7F2] to-[#B57E70]/30 shadow-xl border border-white">
+          <div className="relative w-64 sm:w-72 h-80 sm:h-[22rem] mx-auto my-6 rounded-t-full rounded-b-3xl overflow-hidden p-2.5 bg-gradient-to-b from-[#7D9D8B]/40 via-[#FAF7F2] to-[#B57E70]/30 shadow-xl border border-white">
             <div className="relative w-full h-full rounded-t-full rounded-b-2xl overflow-hidden border border-white/80 shadow-inner">
               <Image
                 src="/images/couple.jpg"
@@ -324,7 +324,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
               {invitationConfig.groom.nickName} <span className="font-light text-[#B57E70]">&amp;</span> {invitationConfig.bride.nickName}
             </h1>
             <p className="text-xs sm:text-sm font-medium tracking-wider text-[#5C6D64] uppercase mt-2">
-              {invitationConfig.events.akad.date}
+              {invitationConfig.events.resepsi.date}
             </p>
           </div>
         </section>
@@ -353,7 +353,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
           </div>
 
           <a
-            href={invitationConfig.events.akad.calendarUrl}
+            href={invitationConfig.events.resepsi.calendarUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#4A6354] hover:bg-[#394E42] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-95"

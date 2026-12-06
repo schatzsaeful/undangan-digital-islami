@@ -42,7 +42,7 @@ function InvitationContent() {
           guestName={guestName}
           groomNick={invitationConfig.groom.nickName}
           brideNick={invitationConfig.bride.nickName}
-          weddingDate={invitationConfig.events.akad.date}
+          weddingDate={invitationConfig.events.resepsi.date}
           isOpen={isCoverOpen}
           onOpen={handleOpenInvitation}
         />
@@ -61,13 +61,13 @@ function InvitationContent() {
           <HeroSection
             groom={invitationConfig.groom}
             bride={invitationConfig.bride}
-            mainDateFormatted={invitationConfig.events.akad.date}
+            mainDateFormatted={invitationConfig.events.resepsi.date}
           />
 
           {/* Countdown Timer */}
           <CountdownTimer
             targetDate={invitationConfig.mainDate}
-            calendarUrl={invitationConfig.events.akad.calendarUrl}
+            calendarUrl={invitationConfig.events.resepsi.calendarUrl}
           />
 
           {/* Quick Section Navigation Shortcuts */}

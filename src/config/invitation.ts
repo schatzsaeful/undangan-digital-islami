@@ -118,7 +118,7 @@ export const invitationConfig: InvitationConfig = {
     photo: "/images/bride-avatar.png",
     instagram: "https://instagram.com",
   },
-  mainDate: "2026-12-12T08:00:00",
+  mainDate: "2026-12-19T10:00:00",
   events: {
     akad: {
       title: "Akad Nikah",

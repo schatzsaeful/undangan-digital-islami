@@ -72,15 +72,15 @@ export function CountdownTimer({ targetDate, calendarUrl }: CountdownProps) {
 
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gold-500/15 text-gold-700 text-[11px] font-bold tracking-wider uppercase mb-2">
             <Sparkles className="w-3.5 h-3.5 text-gold-600 animate-pulse" />
-            <span>Hari Bahagia Akad &amp; Walimah</span>
+            <span>Hari Bahagia Walimatul &apos;Urs</span>
             <Sparkles className="w-3.5 h-3.5 text-gold-600 animate-pulse" />
           </div>
 
           <h3 className="font-serif text-2xl sm:text-3xl font-extrabold text-islamic-emerald tracking-wide">
-            Sabtu, 12 Desember 2026
+            Sabtu, 19 Desember 2026
           </h3>
           <p className="text-xs text-gold-700 font-medium mt-1">
-            23 Jumadil Akhir 1448 H • 08.00 WIB s/d Selesai
+            10.00 - 15.00 WIB • Halaman Masjid Al-Furqon, Bandung
           </p>
         </div>
       </ScrollReveal>

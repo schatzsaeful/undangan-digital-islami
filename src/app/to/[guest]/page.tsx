@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const guestName = decodeURIComponent(rawName).replace(/-/g, " ");
 
   const title = `Undangan Walimatul 'Urs Heri & Asri - Khusus: ${guestName}`;
-  const description = `Kepada Yth. ${guestName}. Tanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri Walimatul 'Urs Syar'i Heri Rahmat Susanto & Asri Agustini • Sabtu, 12 Desember 2026.`;
+  const description = `Kepada Yth. ${guestName}. Tanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri Walimatul 'Urs Syar'i Heri Rahmat Susanto & Asri Agustini • Sabtu, 19 Desember 2026.`;
   const url = `${invitationConfig.meta.url}/to/${resolvedParams.guest}`;
 
   return {
