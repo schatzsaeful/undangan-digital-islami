@@ -79,9 +79,6 @@ export function CountdownTimer({ targetDate, calendarUrl }: CountdownProps) {
           <h3 className="font-serif text-2xl sm:text-3xl font-extrabold text-islamic-emerald tracking-wide">
             Sabtu, 19 Desember 2026
           </h3>
-          <p className="text-xs text-gold-700 font-medium mt-1">
-            10.00 - 15.00 WIB • Halaman Masjid Al-Furqon, Bandung
-          </p>
         </div>
       </ScrollReveal>
 
