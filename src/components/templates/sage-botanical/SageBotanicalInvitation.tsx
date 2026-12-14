@@ -89,6 +89,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isUsingFirebase, setIsUsingFirebase] = useState(false);
+  const [isLoadingWishes, setIsLoadingWishes] = useState(Boolean(db));
   const [wishesList, setWishesList] = useState<
     {
       id: string;
@@ -98,16 +99,7 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
       message: string;
       time: string;
     }[]
-  >([
-    {
-      id: "1",
-      name: "Keluarga Besar",
-      status: "hadir",
-      pax: 2,
-      message: "Barakallahu laka wa baraka 'alaika wa jama'a bainakuma fii khoir. Selamat menempuh hidup baru Heri & Asri!",
-      time: "1 jam lalu",
-    },
-  ]);
+  >([]);
 
   // Connect to Firestore real-time for RSVP
   useEffect(() => {
@@ -134,17 +126,18 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
                   : "Baru saja",
               };
             });
-            if (list.length > 0) {
-              setWishesList(list);
-            }
+            setWishesList(list);
+            setIsLoadingWishes(false);
           },
           () => {
             setIsUsingFirebase(false);
+            setIsLoadingWishes(false);
           }
         );
         return () => unsubscribe();
       } catch {
         setIsUsingFirebase(false);
+        setIsLoadingWishes(false);
       }
     }
   }, []);
@@ -972,7 +965,16 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
               )}
             </div>
             <div className="max-h-80 overflow-y-auto space-y-3 pr-1">
-              {wishesList.map((wish) => {
+              {isLoadingWishes ? (
+                <div className="p-5 rounded-2xl bg-white/80 border border-[#7D9D8B]/20 text-center text-xs text-[#5C6D64]">
+                  Memuat ucapan &amp; doa tamu...
+                </div>
+              ) : wishesList.length === 0 ? (
+                <div className="p-5 rounded-2xl bg-white/80 border border-[#7D9D8B]/20 text-center text-xs text-[#5C6D64]">
+                  Belum ada ucapan &amp; doa tamu. Jadilah yang pertama mengirimkan doa restu.
+                </div>
+              ) : (
+                wishesList.map((wish) => {
                 const borderAccent =
                   wish.status === "hadir"
                     ? "border-l-4 border-l-[#4A6354]"
@@ -1006,7 +1008,8 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
                     <p className="text-[10px] text-[#7D9D8B]">{wish.time}</p>
                   </div>
                 );
-              })}
+              })
+              )}
             </div>
           </div>
         </section>

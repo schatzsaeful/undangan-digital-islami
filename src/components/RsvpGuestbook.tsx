@@ -36,36 +36,6 @@ const QUICK_DOA_PRESETS = [
   },
 ];
 
-const INITIAL_WISHES: GuestWish[] = [
-  {
-    id: "1",
-    name: "Ustadz Hilman Fauzi & Keluarga",
-    status: "hadir",
-    pax: 2,
-    message:
-      "Barakallahu laka wa baraka 'alaika wa jama'a bainakuma fii khoir. Selamat menempuh hidup baru Heri & Asri. Semoga sakinah mawaddah warahmah.",
-    timestamp: "Baru saja",
-  },
-  {
-    id: "2",
-    name: "Keluarga Besar dr. Farhan",
-    status: "hadir",
-    pax: 2,
-    message:
-      "Selamat berbahagia untuk kedua mempelai dan keluarga besar. Semoga Allah melimpahkan rezeki berkah dan keturunan yang sholeh/sholehah.",
-    timestamp: "1 jam lalu",
-  },
-  {
-    id: "3",
-    name: "Sahabat Kuliah",
-    status: "hadir",
-    pax: 1,
-    message:
-      "Masya Allah tabarakallah Teh Asri & Mas Heri! Terharu dan bahagia sekali. Doa terbaik untuk pernikahan kalian berdua ya!",
-    timestamp: "3 jam lalu",
-  },
-];
-
 interface RsvpGuestbookProps {
   initialGuestName?: string;
 }
@@ -75,7 +45,8 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
   const [status, setStatus] = useState<"hadir" | "ragu" | "tidak_hadir">("hadir");
   const [pax, setPax] = useState<number>(1);
   const [message, setMessage] = useState("");
-  const [wishes, setWishes] = useState<GuestWish[]>(INITIAL_WISHES);
+  const [wishes, setWishes] = useState<GuestWish[]>([]);
+  const [isLoadingWishes, setIsLoadingWishes] = useState(Boolean(db));
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -112,18 +83,19 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
                   : "Baru saja",
               };
             });
-            if (list.length > 0) {
-              setWishes(list);
-            }
+            setWishes(list);
+            setIsLoadingWishes(false);
           },
           (error) => {
             console.warn("Firestore onSnapshot error, falling back to local:", error);
             setIsUsingFirebase(false);
+            setIsLoadingWishes(false);
           }
         );
         return () => unsubscribe();
       } catch (err) {
         console.warn("Failed to attach Firestore listener:", err);
+        setIsLoadingWishes(false);
       }
     } else {
       try {
@@ -443,7 +415,16 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
         </div>
 
         <div className="max-h-96 overflow-y-auto space-y-3 pr-1">
-          {wishes.map((item) => {
+          {isLoadingWishes ? (
+            <div className="p-6 rounded-2xl bg-white/80 border border-gold-200 text-center text-xs text-islamic-forest/70">
+              Memuat untaian doa tamu...
+            </div>
+          ) : wishes.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-white/80 border border-gold-200 text-center text-xs text-islamic-forest/70">
+              Belum ada ucapan &amp; doa tamu. Jadilah yang pertama mengirimkan doa restu untuk kedua mempelai.
+            </div>
+          ) : (
+            wishes.map((item) => {
             const statusBorder =
               item.status === "hadir"
                 ? "border-l-4 border-l-emerald-600"
@@ -484,7 +465,8 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
                 </div>
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </div>
       </ScrollReveal>
