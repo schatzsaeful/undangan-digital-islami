@@ -93,7 +93,7 @@ export const invitationConfig: InvitationConfig = {
     src: "/audio/backsound.mp3",
     title: "Sepanjang Hidup",
     artist: "Maher Zain",
-    startTime: 62, // Mulai langsung di bagian reff (01:02)
+    startTime: 76, // Mulai langsung di bagian reff (01:16)
   },
   quranVerse: {
     arabic: "وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ مَّوَدَّةً وَّرَحْمَةً ۗ اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يَّتَفَكَّرُوْنَ",
