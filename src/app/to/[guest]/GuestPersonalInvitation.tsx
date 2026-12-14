@@ -54,15 +54,14 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
         </>
       )}
 
-      {/* Floating Audio Controller */}
-      {isCoverOpen && (
-        <AudioPlayer
-          src={invitationConfig.audio.src}
-          isPlaying={isPlayingAudio}
-          onTogglePlay={handleToggleAudio}
-          startTime={invitationConfig.audio.startTime}
-        />
-      )}
+      {/* Preloaded Floating Audio Controller */}
+      <AudioPlayer
+        src={invitationConfig.audio.src}
+        isPlaying={isPlayingAudio}
+        onTogglePlay={handleToggleAudio}
+        startTime={invitationConfig.audio.startTime}
+        showButton={isCoverOpen}
+      />
 
       {/* Main Invitation Sections */}
       <main className="transition-opacity duration-700 ease-in-out">

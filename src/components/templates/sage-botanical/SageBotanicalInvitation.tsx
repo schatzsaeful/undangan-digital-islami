@@ -152,9 +152,11 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
   // Audio setup
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const audio = new Audio(invitationConfig.audio.src);
-      audio.loop = true;
       const startTime = invitationConfig.audio.startTime || 0;
+      const mediaSrc = startTime > 0 ? `${invitationConfig.audio.src}#t=${startTime}` : invitationConfig.audio.src;
+      const audio = new Audio(mediaSrc);
+      audio.preload = "auto";
+      audio.loop = true;
       const handleMeta = () => {
         if (startTime > 0 && audio.currentTime < startTime) {
           try {
