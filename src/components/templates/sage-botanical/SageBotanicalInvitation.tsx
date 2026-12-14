@@ -8,6 +8,8 @@ import {
   Clock,
   MapPin,
   Heart,
+  Volume2,
+  VolumeX,
   Copy,
   Check,
   ExternalLink,
@@ -62,6 +64,8 @@ interface SageBotanicalInvitationProps {
 export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotanicalInvitationProps) {
   const [guestName, setGuestName] = useState(propGuestName || "");
   const [isOpen, setIsOpen] = useState(false);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
 
   // Copy feedback states
@@ -145,6 +149,18 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
     }
   }, []);
 
+  // Audio setup
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const audio = new Audio(invitationConfig.audio.src);
+      audio.loop = true;
+      setAudioElement(audio);
+      return () => {
+        audio.pause();
+      };
+    }
+  }, []);
+
   // Scroll Progress listener
   useEffect(() => {
     const handleScroll = () => {
@@ -182,6 +198,12 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
   const handleOpenInvitation = () => {
     setIsOpen(true);
+    if (audioElement) {
+      audioElement
+        .play()
+        .then(() => setIsPlayingAudio(true))
+        .catch(() => setIsPlayingAudio(false));
+    }
     try {
       confetti({
         particleCount: 85,
@@ -191,6 +213,19 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
       });
     } catch {
       // ignore
+    }
+  };
+
+  const handleToggleAudio = () => {
+    if (!audioElement) return;
+    if (isPlayingAudio) {
+      audioElement.pause();
+      setIsPlayingAudio(false);
+    } else {
+      audioElement
+        .play()
+        .then(() => setIsPlayingAudio(true))
+        .catch(() => setIsPlayingAudio(false));
     }
   };
 
@@ -275,6 +310,24 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
           className="fixed top-0 left-0 h-1 bg-gradient-to-r from-[#7D9D8B] via-[#B57E70] to-[#4A6354] z-50 transition-all duration-150"
           style={{ width: `${scrollProgress}%` }}
         />
+      )}
+
+      {/* Floating Audio Controller */}
+      {isOpen && (
+        <button
+          onClick={handleToggleAudio}
+          className="fixed bottom-6 right-5 z-40 flex items-center gap-2 p-3 rounded-full bg-white/90 backdrop-blur-md border border-[#7D9D8B]/40 shadow-lg text-[#253B30] hover:scale-105 active:scale-95 transition-all group"
+          title={isPlayingAudio ? "Jeda Musik" : "Putar Musik"}
+        >
+          {isPlayingAudio ? (
+            <Volume2 className="w-4 h-4 text-[#4A6354] animate-pulse" />
+          ) : (
+            <VolumeX className="w-4 h-4 text-[#B57E70]" />
+          )}
+          <span className="text-[11px] font-medium pr-1 hidden sm:inline text-[#4A6354]">
+            {isPlayingAudio ? "Musik Aktif" : "Musik Mati"}
+          </span>
+        </button>
       )}
 
       {/* 1. COVER / AMPLOP ELEGAN DENGAN WAX SEAL */}
