@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { invitationConfig } from "@/config/invitation";
 import { Cover } from "@/components/Cover";
-import { AudioPlayer } from "@/components/AudioPlayer";
+import { AudioPlayer, AudioPlayerHandle } from "@/components/AudioPlayer";
 import { HeroSection } from "@/components/HeroSection";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { QuickNav } from "@/components/QuickNav";
@@ -24,8 +24,10 @@ interface GuestPersonalInvitationProps {
 export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationProps) {
   const [isCoverOpen, setIsCoverOpen] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const audioPlayerRef = useRef<AudioPlayerHandle | null>(null);
 
   const handleOpenInvitation = () => {
+    audioPlayerRef.current?.playNow();
     setIsCoverOpen(true);
     setIsPlayingAudio(true);
   };
@@ -56,6 +58,7 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
 
       {/* Preloaded Floating Audio Controller */}
       <AudioPlayer
+        ref={audioPlayerRef}
         src={invitationConfig.audio.src}
         isPlaying={isPlayingAudio}
         onTogglePlay={handleToggleAudio}

@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import { Music, VolumeX, Volume2 } from "lucide-react";
+
+export interface AudioPlayerHandle {
+  playNow: () => void;
+}
 
 interface AudioPlayerProps {
   src: string;
@@ -11,13 +15,10 @@ interface AudioPlayerProps {
   showButton?: boolean;
 }
 
-export function AudioPlayer({
-  src,
-  isPlaying,
-  onTogglePlay,
-  startTime = 0,
-  showButton = true,
-}: AudioPlayerProps) {
+export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(function AudioPlayer(
+  { src, isPlaying, onTogglePlay, startTime = 0, showButton = true },
+  ref
+) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const hasSeekedRef = useRef(false);
   const mediaSrc = startTime > 0 ? `${src}#t=${startTime}` : src;
@@ -37,12 +38,12 @@ export function AudioPlayer({
     }
   };
 
-  useEffect(() => {
-    if (!audioRef.current) return;
-
-    if (isPlaying) {
+  useImperativeHandle(ref, () => ({
+    playNow: () => {
+      const audio = audioRef.current;
+      if (!audio) return;
       applyInitialSeek();
-      const playPromise = audioRef.current.play();
+      const playPromise = audio.play();
       if (playPromise !== undefined) {
         playPromise
           .then(() => {
@@ -52,8 +53,29 @@ export function AudioPlayer({
             console.warn("Autoplay blocked or audio interrupted:", err);
           });
       }
+    },
+  }));
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (isPlaying) {
+      if (audio.paused) {
+        applyInitialSeek();
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              applyInitialSeek();
+            })
+            .catch((err) => {
+              console.warn("Autoplay blocked or audio interrupted:", err);
+            });
+        }
+      }
     } else {
-      audioRef.current.pause();
+      audio.pause();
     }
   }, [isPlaying, startTime]);
 
@@ -88,4 +110,4 @@ export function AudioPlayer({
       )}
     </>
   );
-}
+});

@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { invitationConfig } from "@/config/invitation";
 import { Cover } from "@/components/Cover";
-import { AudioPlayer } from "@/components/AudioPlayer";
+import { AudioPlayer, AudioPlayerHandle } from "@/components/AudioPlayer";
 import { HeroSection } from "@/components/HeroSection";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { QuickNav } from "@/components/QuickNav";
@@ -27,8 +27,10 @@ function InvitationContent() {
 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const audioPlayerRef = useRef<AudioPlayerHandle | null>(null);
 
   const handleOpenInvitation = () => {
+    audioPlayerRef.current?.playNow();
     setIsCoverOpen(true);
     setIsPlayingAudio(true);
   };
@@ -63,6 +65,7 @@ function InvitationContent() {
 
         {/* Preloaded Floating Audio Controller */}
         <AudioPlayer
+          ref={audioPlayerRef}
           src={invitationConfig.audio.src}
           isPlaying={isPlayingAudio}
           onTogglePlay={handleToggleAudio}
