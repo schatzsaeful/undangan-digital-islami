@@ -12,7 +12,6 @@ import { CoupleSection } from "@/components/CoupleSection";
 import { EventSection } from "@/components/EventSection";
 import { QuotesSection } from "@/components/QuotesSection";
 import { GiftSection } from "@/components/GiftSection";
-import { AdabWalimahSection } from "@/components/AdabWalimahSection";
 import { RsvpGuestbook } from "@/components/RsvpGuestbook";
 import { ClosingSection } from "@/components/ClosingSection";
 import { BottomNav } from "@/components/BottomNav";
@@ -65,6 +64,7 @@ function EmeraldGoldContent() {
           src={invitationConfig.audio.src}
           isPlaying={isPlayingAudio}
           onTogglePlay={handleToggleAudio}
+          startTime={invitationConfig.audio.startTime}
         />
       )}
 
@@ -107,9 +107,6 @@ function EmeraldGoldContent() {
           bankAccounts={invitationConfig.bankAccounts}
           physicalGiftAddress={invitationConfig.physicalGiftAddress}
         />
-
-        {/* Adab Walimah */}
-        <AdabWalimahSection items={invitationConfig.adabWalimah} />
 
         {/* Realtime RSVP & Guestbook */}
         <RsvpGuestbook initialGuestName={guestName} />

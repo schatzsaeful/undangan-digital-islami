@@ -32,12 +32,6 @@ export function QuickNav() {
             Mutiara Sunnah
           </a>
           <a
-            href="#adab"
-            className="px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-gold-50 text-islamic-emerald border border-gold-300 shadow-sm transition-all hover:scale-105 active:scale-95"
-          >
-            Adab Walimah
-          </a>
-          <a
             href="#amplop"
             className="px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-gold-50 text-islamic-emerald border border-gold-300 shadow-sm transition-all hover:scale-105 active:scale-95"
           >

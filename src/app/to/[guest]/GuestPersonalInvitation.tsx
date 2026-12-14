@@ -11,7 +11,6 @@ import { CoupleSection } from "@/components/CoupleSection";
 import { EventSection } from "@/components/EventSection";
 import { QuotesSection } from "@/components/QuotesSection";
 import { GiftSection } from "@/components/GiftSection";
-import { AdabWalimahSection } from "@/components/AdabWalimahSection";
 import { RsvpGuestbook } from "@/components/RsvpGuestbook";
 import { ClosingSection } from "@/components/ClosingSection";
 import { BottomNav } from "@/components/BottomNav";
@@ -61,6 +60,7 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
           src={invitationConfig.audio.src}
           isPlaying={isPlayingAudio}
           onTogglePlay={handleToggleAudio}
+          startTime={invitationConfig.audio.startTime}
         />
       )}
 
@@ -93,8 +93,6 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
 
         {/* Mutiara Sunnah & Hadits Pernikahan (Pengganti Galeri untuk Konsep Syar'i) */}
         <QuotesSection />
-
-        <AdabWalimahSection items={invitationConfig.adabWalimah} />
 
         <GiftSection
           bankAccounts={invitationConfig.bankAccounts}

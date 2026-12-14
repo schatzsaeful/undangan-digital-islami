@@ -7,29 +7,55 @@ interface AudioPlayerProps {
   src: string;
   isPlaying: boolean;
   onTogglePlay: () => void;
+  startTime?: number;
 }
 
-export function AudioPlayer({ src, isPlaying, onTogglePlay }: AudioPlayerProps) {
+export function AudioPlayer({ src, isPlaying, onTogglePlay, startTime = 0 }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const hasSeekedRef = useRef(false);
+
+  const applyInitialSeek = () => {
+    const audio = audioRef.current;
+    if (!audio || hasSeekedRef.current || startTime <= 0) return;
+    if (audio.readyState >= 1) {
+      try {
+        audio.currentTime = startTime;
+        hasSeekedRef.current = true;
+      } catch {
+        // ignore if browser blocks seek before play
+      }
+    }
+  };
 
   useEffect(() => {
     if (!audioRef.current) return;
 
     if (isPlaying) {
+      applyInitialSeek();
       const playPromise = audioRef.current.play();
       if (playPromise !== undefined) {
-        playPromise.catch((err) => {
-          console.warn("Autoplay blocked or audio interrupted:", err);
-        });
+        playPromise
+          .then(() => {
+            applyInitialSeek();
+          })
+          .catch((err) => {
+            console.warn("Autoplay blocked or audio interrupted:", err);
+          });
       }
     } else {
       audioRef.current.pause();
     }
-  }, [isPlaying]);
+  }, [isPlaying, startTime]);
 
   return (
     <>
-      <audio ref={audioRef} src={src} loop preload="auto" />
+      <audio
+        ref={audioRef}
+        src={src}
+        loop
+        preload="auto"
+        onLoadedMetadata={applyInitialSeek}
+      />
       <button
         onClick={onTogglePlay}
         aria-label={isPlaying ? "Jeda Musik Latar" : "Putar Musik Latar"}

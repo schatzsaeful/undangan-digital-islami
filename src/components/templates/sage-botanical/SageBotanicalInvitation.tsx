@@ -154,8 +154,20 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
     if (typeof window !== "undefined") {
       const audio = new Audio(invitationConfig.audio.src);
       audio.loop = true;
+      const startTime = invitationConfig.audio.startTime || 0;
+      const handleMeta = () => {
+        if (startTime > 0 && audio.currentTime < startTime) {
+          try {
+            audio.currentTime = startTime;
+          } catch {
+            // ignore
+          }
+        }
+      };
+      audio.addEventListener("loadedmetadata", handleMeta, { once: true });
       setAudioElement(audio);
       return () => {
+        audio.removeEventListener("loadedmetadata", handleMeta);
         audio.pause();
       };
     }
@@ -199,9 +211,26 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
   const handleOpenInvitation = () => {
     setIsOpen(true);
     if (audioElement) {
+      const startTime = invitationConfig.audio.startTime || 0;
+      if (startTime > 0 && audioElement.readyState >= 1 && audioElement.currentTime < startTime) {
+        try {
+          audioElement.currentTime = startTime;
+        } catch {
+          // ignore
+        }
+      }
       audioElement
         .play()
-        .then(() => setIsPlayingAudio(true))
+        .then(() => {
+          if (startTime > 0 && audioElement.currentTime < startTime) {
+            try {
+              audioElement.currentTime = startTime;
+            } catch {
+              // ignore
+            }
+          }
+          setIsPlayingAudio(true);
+        })
         .catch(() => setIsPlayingAudio(false));
     }
     try {
@@ -812,50 +841,6 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
             )}
           </div>
         </section>
-
-        {/* ADAB WALIMAH */}
-        {invitationConfig.adabWalimah.length > 0 && (
-          <section className="space-y-6">
-            <div className="text-center space-y-2">
-              <BotanicalLeafBranch className="w-6 h-6 mx-auto text-[#7D9D8B]" />
-              <h2 className="font-serif italic text-2xl sm:text-3xl font-bold text-[#253B30]">
-                Adab Menghadiri Walimah
-              </h2>
-              <p className="text-xs text-[#5C6D64]">
-                Menjaga ukhuwah dan keberkahan sesuai sunnah Rasulullah SAW:
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {invitationConfig.adabWalimah.map((adab, idx) => {
-                const IconComponent =
-                  adab.icon === "Shirt"
-                    ? Shirt
-                    : adab.icon === "Utensils"
-                    ? Utensils
-                    : adab.icon === "HeartHandshake"
-                    ? HeartHandshake
-                    : Users;
-
-                return (
-                  <div key={idx} className="p-4 rounded-2xl bg-white/80 border border-[#7D9D8B]/25 flex items-start gap-3 text-left">
-                    <div className="p-2 rounded-xl bg-[#E8EFE9] text-[#4A6354] shrink-0">
-                      <IconComponent className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="font-serif font-bold text-xs text-[#253B30]">
-                        {adab.title}
-                      </h4>
-                      <p className="text-[11px] text-[#5C6D64] leading-relaxed mt-0.5">
-                        {adab.description}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
 
         {/* RSVP & BUKU TAMU */}
         <section className="space-y-6">
