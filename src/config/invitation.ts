@@ -89,10 +89,9 @@ export const invitationConfig: InvitationConfig = {
     url: "https://walimatulurs-heri-asri.vercel.app",
   },
   audio: {
-    // Royalty-free peaceful instrumental acoustic melody served directly from public folder
     src: "/audio/backsound.mp3",
-    title: "Kisah Kasih Menuju Ridho Ilahi",
-    artist: "Harmoni Cinta Islami",
+    title: "Sepanjang Hidup",
+    artist: "Maher Zain",
   },
   quranVerse: {
     arabic: "وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ مَّوَدَّةً وَّرَحْمَةً ۗ اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يَّتَفَكَّرُوْنَ",
