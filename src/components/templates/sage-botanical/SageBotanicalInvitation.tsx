@@ -275,13 +275,24 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
 
     if (db) {
       try {
-        await addDoc(collection(db, "wishes"), {
-          name: rsvpName.trim(),
+        const trimmedName = rsvpName.trim();
+        const trimmedMessage = rsvpMessage.trim();
+        const docRef = await addDoc(collection(db, "wishes"), {
+          name: trimmedName,
           status: rsvpStatus,
           pax: effectivePax,
-          message: rsvpMessage.trim(),
+          message: trimmedMessage,
           createdAt: serverTimestamp(),
         });
+        const newWish = {
+          id: docRef.id,
+          name: trimmedName,
+          status: rsvpStatus,
+          pax: effectivePax,
+          message: trimmedMessage,
+          time: "Baru saja",
+        };
+        setWishesList((prev) => [newWish, ...prev.filter((w) => w.id !== docRef.id)]);
       } catch (err) {
         console.error("Error adding wish to Firebase:", err);
         setSubmitError("Gagal menyimpan ucapan. Periksa koneksi internet dan coba lagi.");

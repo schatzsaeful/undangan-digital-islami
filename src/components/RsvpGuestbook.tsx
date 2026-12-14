@@ -119,13 +119,24 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
 
     if (db) {
       try {
-        await addDoc(collection(db, "wishes"), {
-          name: name.trim(),
+        const trimmedName = name.trim();
+        const trimmedMessage = message.trim();
+        const docRef = await addDoc(collection(db, "wishes"), {
+          name: trimmedName,
           status,
           pax: effectivePax,
-          message: message.trim(),
+          message: trimmedMessage,
           createdAt: serverTimestamp(),
         });
+        const newWish: GuestWish = {
+          id: docRef.id,
+          name: trimmedName,
+          status,
+          pax: effectivePax,
+          message: trimmedMessage,
+          timestamp: "Baru saja",
+        };
+        setWishes((prev) => [newWish, ...prev.filter((w) => w.id !== docRef.id)]);
       } catch (err) {
         console.error("Error adding wish to Firebase:", err);
         setSubmitError("Gagal menyimpan ucapan ke server. Silakan periksa koneksi internet dan coba lagi.");
