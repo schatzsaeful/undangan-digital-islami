@@ -90,10 +90,10 @@ export const invitationConfig: InvitationConfig = {
     url: "https://walimatulurs-heri-asri.vercel.app",
   },
   audio: {
-    src: "/audio/backsound.mp3",
+    src: "/audio/backsound.m4a",
     title: "Sepanjang Hidup",
     artist: "Maher Zain",
-    startTime: 76.1, // Mulai langsung di bagian reff (01:16.10)
+    startTime: 0, // File sudah dipotong tepat di 01:16.30 agar langsung berputar tanpa jeda seek
   },
   quranVerse: {
     arabic: "وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ مَّوَدَّةً وَّرَحْمَةً ۗ اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يَّتَفَكَّرُوْنَ",
