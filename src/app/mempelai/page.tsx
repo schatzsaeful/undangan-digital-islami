@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   Send,
@@ -23,13 +23,13 @@ import {
   RotateCcw,
   Save,
   CheckCircle,
-  Info,
   Palette,
   Lock,
   Phone,
   Pencil,
   Plus,
   X,
+  ChevronDown,
 } from "lucide-react";
 import { invitationConfig } from "@/config/invitation";
 import { RubElHizb } from "@/components/IslamicOrnaments";
@@ -59,6 +59,148 @@ const DEFAULT_CATEGORIES = [
   "Anak-anak",
   "Other",
 ] as const;
+
+const SALUTATION_OPTIONS = [
+  "Yth. Bapak/Ibu/Saudara/i:",
+  "Yth. Ustadz/Ustadzah:",
+  "Yth. Guru Kami:",
+  "Kepada Sahabatku:",
+  "Yth. Rekan Kerja:",
+  "Yth. Keluarga Besar:",
+] as const;
+
+interface LuxurySelectOption {
+  value: string;
+  label: string;
+}
+
+interface LuxurySelectProps {
+  value: string;
+  onChange: (val: string) => void;
+  options: LuxurySelectOption[];
+  icon?: React.ReactNode;
+  size?: "sm" | "md";
+  align?: "left" | "right";
+  className?: string;
+}
+
+function LuxurySelect({
+  value,
+  onChange,
+  options,
+  icon,
+  size = "md",
+  align = "left",
+  className = "",
+}: LuxurySelectProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [isOpen]);
+
+  const selectedOption =
+    options.find((opt) => opt.value === value) || options[0];
+
+  return (
+    <div
+      ref={containerRef}
+      className={`relative ${isOpen ? "z-50" : "z-10"} ${className}`}
+    >
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full luxury-input flex items-center justify-between gap-2 text-left font-medium ${
+          size === "sm"
+            ? "px-3 py-1.5 rounded-xl text-xs"
+            : "px-3.5 py-2.5 rounded-xl text-sm"
+        } ${
+          isOpen
+            ? "border-gold-500 ring-4 ring-gold-400/20 bg-white"
+            : ""
+        }`}
+      >
+        <span className="flex items-center gap-2 min-w-0 flex-1">
+          {icon && (
+            <span className="shrink-0 text-gold-600 flex items-center">
+              {icon}
+            </span>
+          )}
+          <span className="truncate text-islamic-emerald font-semibold">
+            {selectedOption?.label ?? value}
+          </span>
+        </span>
+
+        <span
+          className={`shrink-0 inline-flex items-center justify-center rounded-lg bg-gold-100/85 border border-gold-300/80 text-gold-800 transition-transform duration-200 ${
+            size === "sm" ? "w-5 h-5" : "w-6 h-6"
+          } ${isOpen ? "rotate-180 bg-gold-200/90" : ""}`}
+        >
+          <ChevronDown className={size === "sm" ? "w-3 h-3" : "w-3.5 h-3.5"} />
+        </span>
+      </button>
+
+      {isOpen && (
+        <div
+          role="listbox"
+          className={`absolute ${
+            align === "right" ? "right-0 min-w-[210px]" : "left-0 right-0"
+          } mt-1.5 luxury-dropdown-menu rounded-2xl p-1.5 max-h-60 overflow-y-auto space-y-0.5 animate-fade-in`}
+        >
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => {
+                  onChange(opt.value);
+                  setIsOpen(false);
+                }}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-all ${
+                  size === "sm" ? "text-xs" : "text-xs sm:text-sm"
+                } ${
+                  isSelected
+                    ? "bg-islamic-emerald text-gold-200 font-semibold shadow-sm"
+                    : "text-islamic-emerald hover:bg-gold-100/75 font-medium"
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {isSelected && (
+                  <Check className="w-3.5 h-3.5 text-gold-300 shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const PRESET_GUEST_GROUPS: Array<{
   category: string;
@@ -803,7 +945,7 @@ export default function MempelaiPortalPage() {
                 setPinError(false);
               }}
               placeholder="Masukkan PIN (6 digit)"
-              className="w-full text-center tracking-[0.4em] font-mono text-lg py-3 px-4 rounded-xl border border-gold-300 bg-white text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm"
+              className="w-full text-center tracking-[0.4em] font-mono text-lg py-3 px-4 rounded-xl luxury-input"
               autoFocus
             />
 
@@ -909,65 +1051,61 @@ export default function MempelaiPortalPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 animate-fade-up">
             {/* Left Column: Guest Data Form & Template Settings */}
             <div className="lg:col-span-5 space-y-5">
-              <div className="p-5 sm:p-6 rounded-3xl glass-card border border-gold-300 shadow-sm space-y-4">
+              <div className="relative z-20 p-5 sm:p-6 rounded-3xl glass-card border border-gold-300 shadow-sm space-y-4">
                 <h2 className="font-serif text-base sm:text-lg font-bold text-islamic-emerald flex items-center gap-2 border-b border-gold-200 pb-3">
-                  <Users className="w-5 h-5 text-gold-600" />
+                  <span className="w-7 h-7 rounded-xl bg-gold-100 border border-gold-300 flex items-center justify-center text-gold-700 shrink-0">
+                    <Users className="w-4 h-4" />
+                  </span>
                   <span>Data Tamu Undangan</span>
                 </h2>
 
                 {/* Guest Name Input */}
                 <div>
                   <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
-                    Nama Tamu / Keluarga <span className="text-red-500">*</span>
+                    Nama Tamu / Keluarga <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="text"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Contoh: Bapak H. Ahmad &amp; Keluarga"
-                    className="w-full px-4 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
+                    className="w-full px-4 py-2.5 rounded-xl text-sm luxury-input"
                   />
-                  <p className="text-[11px] text-islamic-forest/60 mt-1 italic">
+                  <p className="text-[11px] text-islamic-forest/65 mt-1 italic">
                     Otomatis muncul di kartu sampul dan buku tamu digital mereka.
                   </p>
                 </div>
 
-                {/* Category & Salutation Selectors */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
-                      Kategori Tamu
-                    </label>
-                    <select
-                      value={guestCategory}
-                      onChange={(e) => setGuestCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
-                    >
-                      {availableCategories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                {/* Custom Styled Category Selector */}
+                <div>
+                  <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
+                    Kategori Tamu
+                  </label>
+                  <LuxurySelect
+                    value={guestCategory}
+                    onChange={setGuestCategory}
+                    icon={<Users className="w-3.5 h-3.5" />}
+                    options={availableCategories.map((cat) => ({
+                      value: cat,
+                      label: cat,
+                    }))}
+                  />
+                </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
-                      Sapaan Penghormatan
-                    </label>
-                    <select
-                      value={salutation}
-                      onChange={(e) => setSalutation(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
-                    >
-                      <option value="Yth. Bapak/Ibu/Saudara/i:">Yth. Bapak/Ibu/Saudara/i:</option>
-                      <option value="Yth. Ustadz/Ustadzah:">Yth. Ustadz/Ustadzah:</option>
-                      <option value="Yth. Guru Kami:">Yth. Guru Kami:</option>
-                      <option value="Kepada Sahabatku:">Kepada Sahabatku:</option>
-                      <option value="Yth. Rekan Kerja:">Yth. Rekan Kerja:</option>
-                      <option value="Yth. Keluarga Besar:">Yth. Keluarga Besar:</option>
-                    </select>
-                  </div>
+                {/* Custom Styled Salutation Selector */}
+                <div>
+                  <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
+                    Sapaan Penghormatan
+                  </label>
+                  <LuxurySelect
+                    value={salutation}
+                    onChange={setSalutation}
+                    icon={<Sparkles className="w-3.5 h-3.5" />}
+                    options={SALUTATION_OPTIONS.map((sal) => ({
+                      value: sal,
+                      label: sal,
+                    }))}
+                  />
                 </div>
 
                 {/* Optional Phone Number */}
@@ -976,26 +1114,29 @@ export default function MempelaiPortalPage() {
                     Nomor WhatsApp Tamu (Opsional)
                   </label>
                   <div className="flex items-center gap-2">
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="Contoh: 081234567890"
-                      className="flex-1 px-4 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
-                    />
+                    <div className="relative flex-1">
+                      <Phone className="w-3.5 h-3.5 text-gold-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="Contoh: 081234567890"
+                        className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm luxury-input"
+                      />
+                    </div>
                     {guestName.trim() && (
                       <button
                         type="button"
                         onClick={() => recordToHistory(false, true)}
                         title="Simpan tamu / perbarui nomor telepon ke Daftar Tamu"
-                        className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-islamic-emerald hover:bg-islamic-forest text-gold-200 text-xs font-semibold shadow-sm transition-all active:scale-95"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-islamic-emerald hover:bg-islamic-deep text-gold-200 border border-gold-400/50 text-xs font-semibold shadow-sm transition-all active:scale-95"
                       >
                         <Save className="w-3.5 h-3.5" />
                         <span>Simpan</span>
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-islamic-forest/60 mt-1 italic">
+                  <p className="text-[11px] text-islamic-forest/65 mt-1 italic">
                     Bila diisi, tombol kirim langsung membuka chat ke nomor tersebut.
                   </p>
                 </div>
@@ -1009,24 +1150,26 @@ export default function MempelaiPortalPage() {
                     <button
                       type="button"
                       onClick={() => setTone("formal")}
-                      className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                      className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
                         tone === "formal"
-                          ? "bg-islamic-emerald text-gold-200 border-islamic-deep shadow-sm"
-                          : "bg-white text-islamic-forest border-gold-300 hover:bg-gold-50"
+                          ? "bg-islamic-emerald text-gold-200 border-gold-400 shadow-sm"
+                          : "bg-white/95 text-islamic-forest border-gold-300 hover:bg-gold-50 hover:border-gold-400"
                       }`}
                     >
-                      Resmi / Santun
+                      {tone === "formal" && <Check className="w-3.5 h-3.5 text-gold-300" />}
+                      <span>Resmi / Santun</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setTone("friendly")}
-                      className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                      className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
                         tone === "friendly"
-                          ? "bg-islamic-emerald text-gold-200 border-islamic-deep shadow-sm"
-                          : "bg-white text-islamic-forest border-gold-300 hover:bg-gold-50"
+                          ? "bg-islamic-emerald text-gold-200 border-gold-400 shadow-sm"
+                          : "bg-white/95 text-islamic-forest border-gold-300 hover:bg-gold-50 hover:border-gold-400"
                       }`}
                     >
-                      Akrab / Teman
+                      {tone === "friendly" && <Check className="w-3.5 h-3.5 text-gold-300" />}
+                      <span>Akrab / Teman</span>
                     </button>
                   </div>
                 </div>
@@ -1090,7 +1233,7 @@ export default function MempelaiPortalPage() {
                         [tone]: e.target.value,
                       })
                     }
-                    className="w-full p-3 rounded-xl border border-gold-300 bg-gold-50/20 font-sans text-xs text-islamic-emerald leading-relaxed focus:outline-none focus:ring-2 focus:ring-gold-500 resize-y shadow-inner"
+                    className="w-full p-3.5 rounded-xl luxury-input font-sans text-xs leading-relaxed resize-y"
                   />
 
                   {saveSuccessMsg && (
@@ -1105,7 +1248,7 @@ export default function MempelaiPortalPage() {
                     <button
                       type="button"
                       onClick={handleSaveTemplate}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs shadow-sm transition-all active:scale-95"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-islamic-emerald hover:bg-islamic-deep text-gold-200 border border-gold-400/50 font-semibold text-xs shadow-sm transition-all active:scale-95"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>Simpan Perubahan</span>
@@ -1114,10 +1257,10 @@ export default function MempelaiPortalPage() {
                     <button
                       type="button"
                       onClick={handleResetTemplate}
-                      className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs transition-all active:scale-95"
+                      className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-gold-50 hover:bg-gold-100 text-islamic-emerald border border-gold-300 font-semibold text-xs shadow-sm transition-all active:scale-95"
                       title="Kembalikan ke template default"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3.5 h-3.5 text-gold-700" />
                       <span className="hidden sm:inline">Reset Default</span>
                     </button>
                   </div>
@@ -1125,18 +1268,23 @@ export default function MempelaiPortalPage() {
               )}
 
               {/* Quick Link Info Box */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-gold-500/10 border border-gold-300 space-y-3">
-                <p className="text-xs font-bold text-islamic-emerald uppercase tracking-wider">
-                  Tautan Khusus Tamu:
-                </p>
-                <div className="flex items-center gap-2 overflow-hidden bg-white px-3 py-2 rounded-xl border border-gold-300/80 shadow-sm">
+              <div className="relative z-10 p-4 sm:p-5 rounded-3xl glass-card ornate-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-islamic-emerald uppercase tracking-wider">
+                    Tautan Khusus Tamu
+                  </p>
+                  <span className="text-[10px] font-semibold text-gold-800 bg-gold-100/80 px-2 py-0.5 rounded-full border border-gold-300/70">
+                    Link Personal
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 overflow-hidden bg-white px-3 py-2 rounded-xl border border-gold-300/90 shadow-sm">
                   <span className="font-mono text-xs text-gold-800 truncate flex-1 select-all">
                     {invitationUrl}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="shrink-0 p-1.5 rounded-lg bg-gold-100 hover:bg-gold-200 text-gold-800 transition-colors"
+                    className="shrink-0 p-1.5 rounded-lg bg-gold-100 hover:bg-gold-200 text-gold-800 border border-gold-300/60 transition-colors"
                     title="Salin Tautan"
                   >
                     {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
@@ -1147,9 +1295,9 @@ export default function MempelaiPortalPage() {
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-gold-50 border border-gold-300 text-xs font-semibold text-islamic-emerald shadow-sm transition-all"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-gold-50 border border-gold-300 text-xs font-semibold text-islamic-emerald shadow-sm transition-all active:scale-95"
                   >
-                    {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-gold-700" />}
                     <span>{copiedLink ? "Link Tersalin!" : "Salin Link"}</span>
                   </button>
 
@@ -1157,7 +1305,7 @@ export default function MempelaiPortalPage() {
                     href={invitationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl bg-white hover:bg-gold-50 border border-gold-300 text-xs font-semibold text-islamic-emerald shadow-sm transition-all"
+                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl bg-islamic-emerald hover:bg-islamic-deep border border-gold-400/50 text-xs font-semibold text-gold-200 shadow-sm transition-all active:scale-95"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Pratinjau</span>
@@ -1171,20 +1319,50 @@ export default function MempelaiPortalPage() {
               <div className="p-5 sm:p-6 rounded-3xl glass-card border border-gold-300 shadow-sm flex flex-col justify-between">
                 <div className="flex items-center justify-between border-b border-gold-200 pb-3 mb-4">
                   <div className="flex items-center gap-2">
-                    <MessageCircle className="w-5 h-5 text-emerald-600" />
+                    <span className="w-7 h-7 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                      <MessageCircle className="w-4 h-4" />
+                    </span>
                     <span className="font-serif font-bold text-base sm:text-lg text-islamic-emerald">
                       Pratinjau Pesan WhatsApp
                     </span>
                   </div>
-                  <span className="text-[11px] font-semibold text-gold-700 bg-gold-100 px-2.5 py-0.5 rounded-full border border-gold-300">
+                  <span className="text-[11px] font-semibold text-gold-800 bg-gold-100 px-2.5 py-0.5 rounded-full border border-gold-300">
                     {tone === "formal" ? "Format Resmi" : "Format Akrab"}
                   </span>
                 </div>
 
                 {/* WhatsApp Chat Preview Card */}
-                <div className="p-3.5 sm:p-5 rounded-2xl bg-[#EFEAE2] border border-[#D1D7DB] text-left relative overflow-hidden shadow-inner font-sans mb-4">
-                  <div className="bg-white p-3.5 sm:p-4 rounded-xl rounded-tl-none shadow-sm text-xs sm:text-sm text-gray-800 whitespace-pre-line leading-relaxed max-w-xl max-h-[360px] overflow-y-auto">
-                    {messageText}
+                <div className="rounded-2xl border border-gold-300/80 text-left relative overflow-hidden shadow-sm font-sans mb-4">
+                  {/* Mock WhatsApp Header */}
+                  <div className="bg-emerald-gradient px-4 py-2.5 flex items-center justify-between border-b border-gold-400/30">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-gold-gradient text-islamic-emerald font-serif font-extrabold text-xs flex items-center justify-center border border-gold-200 shadow-sm shrink-0">
+                        H&amp;A
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-gold-100 truncate">
+                          {guestName.trim() || "Calon Tamu Undangan"}
+                        </p>
+                        <p className="text-[10px] text-emerald-200/85 truncate">
+                          {phone.trim() ? `WhatsApp • ${phone.trim()}` : "Pratinjau Pesan Undangan"}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-semibold text-gold-200 bg-white/10 px-2 py-0.5 rounded-full border border-gold-300/30 shrink-0">
+                      {guestCategory}
+                    </span>
+                  </div>
+
+                  {/* Chat Bubble Area */}
+                  <div className="p-3.5 sm:p-5 wa-chat-surface">
+                    <div className="bg-white p-3.5 sm:p-4 rounded-2xl rounded-tl-none border border-amber-900/10 shadow-sm text-xs sm:text-sm text-islamic-emerald whitespace-pre-line leading-relaxed max-w-xl max-h-[340px] overflow-y-auto">
+                      {messageText}
+                      <div className="flex items-center justify-end gap-1 mt-2 pt-1.5 border-t border-gold-100 text-[10px] text-islamic-forest/60 select-none">
+                        <span>Siap dikirim</span>
+                        <Check className="w-3 h-3 text-sky-500 -mr-1.5" />
+                        <Check className="w-3 h-3 text-sky-500" />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1221,111 +1399,132 @@ export default function MempelaiPortalPage() {
 
               {/* Guest Management / History Table */}
               <div className="p-5 sm:p-6 rounded-3xl glass-card border border-gold-300 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gold-200 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-gold-600" />
-                    <div>
-                      <span className="font-serif font-bold text-base sm:text-lg text-islamic-emerald">
-                        Daftar Tamu ({history.length})
+                <div className="space-y-3 border-b border-gold-200 pb-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-xl bg-gold-100 border border-gold-300 flex items-center justify-center text-gold-700 shrink-0">
+                        <Users className="w-4 h-4" />
                       </span>
-                      <span className="ml-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        Terkirim: {sentGuestsCount}/{history.length}
-                      </span>
+                      <div>
+                        <span className="font-serif font-bold text-base sm:text-lg text-islamic-emerald">
+                          Daftar Tamu ({history.length})
+                        </span>
+                        <span className="ml-2 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          Terkirim: {sentGuestsCount}/{history.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowBulkImport((prev) => !prev)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gold-100 hover:bg-gold-200 text-gold-900 border border-gold-300 text-[11px] font-semibold shadow-sm transition-all active:scale-95"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{showBulkImport ? "Tutup Import" : "Tambah Massal"}</span>
+                      </button>
+
+                      {deletedPresetIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleRestorePresets}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-gold-50 text-islamic-emerald border border-gold-300 text-[11px] font-semibold shadow-sm transition-all active:scale-95"
+                          title="Kembalikan daftar 38 tamu bawaan yang terhapus"
+                        >
+                          <RotateCcw className="w-3 h-3 text-gold-700" />
+                          <span>Muat Bawaan</span>
+                        </button>
+                      )}
+
+                      {history.length > 0 &&
+                        (confirmClearHistory ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const allPresetIds = buildPresetGuests(baseUrl).map((p) => p.id);
+                                persistDeletedPresetIds(allPresetIds);
+                                saveHistoryToStorage([]);
+                                setConfirmClearHistory(false);
+                              }}
+                              className="text-[11px] bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 px-3 py-1.5 rounded-xl font-semibold shadow-sm transition-colors"
+                            >
+                              Yakin Hapus?
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmClearHistory(false)}
+                              className="text-[11px] bg-white hover:bg-gold-50 text-islamic-forest border border-gold-300 px-2.5 py-1.5 rounded-xl font-semibold transition-colors"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearHistory(true)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold transition-all active:scale-95"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Hapus Semua</span>
+                          </button>
+                        ))}
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowBulkImport((prev) => !prev)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gold-100 hover:bg-gold-200 text-gold-900 border border-gold-300 text-[11px] font-semibold transition-all"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{showBulkImport ? "Tutup Import" : "Tambah Massal"}</span>
-                    </button>
-
-                    {deletedPresetIds.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleRestorePresets}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-gold-50 text-islamic-emerald border border-gold-300 text-[11px] font-semibold transition-all"
-                        title="Kembalikan daftar 38 tamu bawaan yang terhapus"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Muat Bawaan</span>
-                      </button>
-                    )}
-
-                    {history.length > 0 &&
-                      (confirmClearHistory ? (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const allPresetIds = buildPresetGuests(baseUrl).map((p) => p.id);
-                              persistDeletedPresetIds(allPresetIds);
-                              saveHistoryToStorage([]);
-                              setConfirmClearHistory(false);
-                            }}
-                            className="text-[11px] bg-red-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-red-700 transition-colors"
-                          >
-                            Yakin Hapus?
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmClearHistory(false)}
-                            className="text-[11px] text-gray-500 hover:text-gray-700 px-1.5 py-1"
-                          >
-                            Batal
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmClearHistory(true)}
-                          className="text-[11px] text-red-600 hover:underline flex items-center gap-1"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span>Hapus Semua</span>
-                        </button>
-                      ))}
-                  </div>
+                  {/* Visual Delivery Progress Bar */}
+                  {history.length > 0 && (
+                    <div className="w-full h-1.5 rounded-full bg-gold-100 overflow-hidden border border-gold-200/70">
+                      <div
+                        className="h-full bg-gradient-to-r from-emerald-600 to-emerald-500 rounded-full transition-all duration-500"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((sentGuestsCount / history.length) * 100)
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Bulk Import Drawer */}
                 {showBulkImport && (
-                  <div className="p-4 rounded-2xl bg-white border-2 border-gold-300 space-y-3 animate-fade-in">
-                    <div className="flex items-center justify-between">
+                  <div className="relative z-30 p-4 rounded-2xl bg-gradient-to-b from-white to-islamic-ivory border-2 border-gold-300 shadow-md space-y-3 animate-fade-in">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <p className="text-xs font-bold text-islamic-emerald uppercase tracking-wider">
                         Tambah Banyak Tamu Sekaligus
                       </p>
-                      <select
+                      <LuxurySelect
+                        size="sm"
+                        align="right"
                         value={bulkImportCategory}
-                        onChange={(e) => setBulkImportCategory(e.target.value)}
-                        className="px-2.5 py-1 rounded-lg border border-gold-300 bg-gold-50/50 text-xs font-semibold text-islamic-emerald"
-                      >
-                        {availableCategories.map((cat) => (
-                          <option key={cat} value={cat}>
-                            Kategori: {cat}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setBulkImportCategory}
+                        options={availableCategories.map((cat) => ({
+                          value: cat,
+                          label: `Kategori: ${cat}`,
+                        }))}
+                        className="w-full sm:w-48"
+                      />
                     </div>
-                    <p className="text-[11px] text-islamic-forest/70 leading-relaxed">
-                      Tempel daftar nama (1 baris 1 nama). Mendukung judul kategori dengan tanda <code>*Kategori</code> dan opsional nomor HP dengan pemisah <code>Nama - 0812xxx</code>.
+                    <p className="text-[11px] text-islamic-forest/75 leading-relaxed">
+                      Tempel daftar nama (1 baris 1 nama). Mendukung judul kategori dengan tanda{" "}
+                      <code className="luxury-code-chip">*Kategori</code> dan opsional nomor HP dengan pemisah{" "}
+                      <code className="luxury-code-chip">Nama - 0812xxx</code>.
                     </p>
                     <textarea
                       rows={5}
                       value={bulkImportText}
                       onChange={(e) => setBulkImportText(e.target.value)}
                       placeholder={"*Teman\n1. Budi - 081234567890\n2. Siti"}
-                      className="w-full p-3 rounded-xl border border-gold-300 bg-gold-50/20 text-xs text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500"
+                      className="w-full p-3 rounded-xl luxury-input text-xs"
                     />
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setShowBulkImport(false)}
-                        className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold"
+                        className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-gold-50 text-islamic-forest border border-gold-300 text-xs font-semibold transition-colors"
                       >
                         Batal
                       </button>
@@ -1333,7 +1532,7 @@ export default function MempelaiPortalPage() {
                         type="button"
                         onClick={handleBulkImport}
                         disabled={!bulkImportText.trim()}
-                        className="px-4 py-1.5 rounded-xl bg-islamic-emerald hover:bg-islamic-forest disabled:opacity-50 text-gold-200 text-xs font-semibold shadow-sm"
+                        className="px-4 py-1.5 rounded-xl bg-islamic-emerald hover:bg-islamic-deep disabled:opacity-50 text-gold-200 border border-gold-400/50 text-xs font-semibold shadow-sm transition-all"
                       >
                         Tambahkan ke Daftar
                       </button>
@@ -1345,21 +1544,21 @@ export default function MempelaiPortalPage() {
                 {history.length > 0 && (
                   <div className="space-y-2.5">
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-islamic-forest/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Search className="w-3.5 h-3.5 text-gold-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={guestSearch}
                         onChange={(e) => setGuestSearch(e.target.value)}
                         placeholder="Cari nama tamu, kategori, atau nomor telepon..."
-                        className="w-full pl-9 pr-8 py-2 rounded-xl border border-gold-300 bg-white text-xs text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500"
+                        className="w-full pl-9 pr-8 py-2 rounded-xl luxury-input text-xs"
                       />
                       {guestSearch && (
                         <button
                           type="button"
                           onClick={() => setGuestSearch("")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gold-100 hover:bg-gold-200 text-gold-900 flex items-center justify-center transition-colors"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="w-3 h-3" />
                         </button>
                       )}
                     </div>
@@ -1368,9 +1567,9 @@ export default function MempelaiPortalPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedCategoryFilter("all")}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                        className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all ${
                           selectedCategoryFilter === "all"
-                            ? "bg-islamic-emerald text-gold-200 border-islamic-deep shadow-sm"
+                            ? "bg-islamic-emerald text-gold-200 border-gold-400 shadow-sm"
                             : "bg-white text-islamic-forest border-gold-300 hover:bg-gold-50"
                         }`}
                       >
@@ -1386,9 +1585,9 @@ export default function MempelaiPortalPage() {
                             key={cat}
                             type="button"
                             onClick={() => setSelectedCategoryFilter(cat)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                            className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all ${
                               selectedCategoryFilter === cat
-                                ? "bg-islamic-emerald text-gold-200 border-islamic-deep shadow-sm"
+                                ? "bg-islamic-emerald text-gold-200 border-gold-400 shadow-sm"
                                 : "bg-white text-islamic-forest border-gold-300 hover:bg-gold-50"
                             }`}
                           >
@@ -1401,10 +1600,10 @@ export default function MempelaiPortalPage() {
                 )}
 
                 {filteredGuests.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-islamic-forest/60">
+                  <div className="py-8 px-4 text-center text-xs text-islamic-forest/70 rounded-2xl bg-white/70 border border-dashed border-gold-300">
                     {history.length === 0 ? (
                       <>
-                        <p>Belum ada daftar tamu undangan.</p>
+                        <p className="font-semibold text-islamic-emerald">Belum ada daftar tamu undangan.</p>
                         <p className="mt-1">Ketik nama tamu di samping atau klik Muat Bawaan.</p>
                       </>
                     ) : (
@@ -1418,17 +1617,21 @@ export default function MempelaiPortalPage() {
                       return (
                         <div
                           key={item.id}
-                          className="p-3 rounded-2xl bg-white border border-gold-200 text-xs shadow-sm hover:border-gold-300 transition-colors space-y-2"
+                          className={`p-3 rounded-2xl border text-xs transition-all space-y-2 ${
+                            item.sent
+                              ? "bg-emerald-50/45 border-emerald-300/80 shadow-sm"
+                              : "bg-gradient-to-b from-white to-islamic-ivory border-gold-200/90 shadow-sm hover:border-gold-400"
+                          }`}
                         >
                           <div className="flex items-start sm:items-center justify-between gap-2.5">
                             <div className="flex items-start gap-2.5 min-w-0 flex-1">
                               <button
                                 type="button"
                                 onClick={() => toggleSentStatus(item.id)}
-                                className={`mt-0.5 sm:mt-0 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
+                                className={`mt-0.5 sm:mt-0 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-all ${
                                   item.sent
-                                    ? "bg-emerald-500 border-emerald-600 text-white"
-                                    : "border-gray-300 text-transparent hover:border-emerald-400"
+                                    ? "bg-emerald-600 border-emerald-700 text-white shadow-sm"
+                                    : "border-gold-300 bg-gold-50/60 text-transparent hover:border-emerald-500 hover:bg-emerald-50"
                                 }`}
                                 title={item.sent ? "Tandai Belum Terkirim" : "Tandai Sudah Terkirim"}
                               >
@@ -1438,14 +1641,19 @@ export default function MempelaiPortalPage() {
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <p
                                     className={`font-semibold break-words ${
-                                      item.sent ? "text-gray-500 line-through" : "text-islamic-emerald"
+                                      item.sent ? "text-islamic-forest/70 line-through" : "text-islamic-emerald"
                                     }`}
                                   >
                                     {item.name}
                                   </p>
                                   {item.category && (
-                                    <span className="px-2 py-0.5 rounded-full bg-gold-100/80 text-gold-900 border border-gold-300/70 text-[10px] font-semibold">
+                                    <span className="px-2 py-0.5 rounded-full bg-gold-100/85 text-gold-900 border border-gold-300/75 text-[10px] font-semibold">
                                       {item.category}
+                                    </span>
+                                  )}
+                                  {item.sent && (
+                                    <span className="px-2 py-0.5 rounded-full bg-emerald-100/90 text-emerald-800 border border-emerald-300/80 text-[10px] font-semibold">
+                                      Terkirim
                                     </span>
                                   )}
                                 </div>
@@ -1468,7 +1676,7 @@ export default function MempelaiPortalPage() {
                                       <button
                                         type="button"
                                         onClick={() => handleStartEditPhone(item)}
-                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-gold-800 hover:text-islamic-emerald bg-gold-50 hover:bg-gold-100 border border-dashed border-gold-300 px-2 py-0.5 rounded-lg transition-colors"
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-gold-800 hover:text-islamic-emerald bg-gold-50/90 hover:bg-gold-100 border border-dashed border-gold-300 px-2 py-0.5 rounded-lg transition-colors"
                                       >
                                         <Phone className="w-3 h-3 text-gold-700" />
                                         <span>+ Tambah No. Telepon</span>
@@ -1483,7 +1691,7 @@ export default function MempelaiPortalPage() {
                               <button
                                 type="button"
                                 onClick={() => handleDirectSendGuest(item)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-sm transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700/50 font-semibold text-[11px] shadow-sm transition-all active:scale-95"
                                 title={
                                   item.phone
                                     ? `Kirim WhatsApp ke ${item.phone}`
@@ -1501,7 +1709,7 @@ export default function MempelaiPortalPage() {
                                   if (item.category) setGuestCategory(item.category);
                                   if (item.tone) setTone(item.tone);
                                 }}
-                                className="px-2.5 py-1.5 rounded-lg bg-gold-100 hover:bg-gold-200 text-gold-900 font-semibold text-[11px] transition-colors"
+                                className="px-2.5 py-1.5 rounded-xl bg-gold-100 hover:bg-gold-200 text-gold-900 border border-gold-300/80 font-semibold text-[11px] transition-all active:scale-95"
                                 title="Muat ke pratinjau editor"
                               >
                                 Pilih
@@ -1510,7 +1718,7 @@ export default function MempelaiPortalPage() {
                                 href={item.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1.5 rounded-lg bg-gray-100 hover:bg-gold-100 text-gray-700 hover:text-gold-800 transition-colors"
+                                className="p-1.5 rounded-xl bg-gold-50/80 hover:bg-gold-100 text-islamic-emerald border border-gold-200/90 transition-colors"
                                 title="Buka Undangan Tamu"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -1518,7 +1726,7 @@ export default function MempelaiPortalPage() {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteHistory(item.id)}
-                                className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 transition-colors"
+                                className="p-1.5 rounded-xl bg-rose-50/70 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200/70 transition-colors"
                                 title="Hapus Tamu"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1528,9 +1736,9 @@ export default function MempelaiPortalPage() {
 
                           {/* Inline Phone Number Editor */}
                           {isEditingPhone && (
-                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-gold-100 animate-fade-in">
+                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-gold-200/70 animate-fade-in">
                               <div className="relative flex-1 min-w-[180px]">
-                                <Phone className="w-3.5 h-3.5 text-gold-700 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <Phone className="w-3.5 h-3.5 text-gold-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
                                   type="tel"
                                   value={editingPhoneValue}
@@ -1545,14 +1753,14 @@ export default function MempelaiPortalPage() {
                                   }}
                                   placeholder="Contoh: 081234567890 (kosongkan untuk hapus)"
                                   autoFocus
-                                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-gold-400 bg-gold-50/30 text-xs text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500"
+                                  className="w-full pl-8 pr-3 py-1.5 rounded-xl luxury-input text-xs"
                                 />
                               </div>
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => handleSaveInlinePhone(item.id)}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-[11px] shadow-sm transition-colors"
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-islamic-emerald hover:bg-islamic-deep text-gold-200 border border-gold-400/50 font-semibold text-[11px] shadow-sm transition-colors"
                                 >
                                   <Save className="w-3 h-3" />
                                   <span>Simpan No.</span>
@@ -1563,7 +1771,7 @@ export default function MempelaiPortalPage() {
                                     setEditingPhoneId(null);
                                     setEditingPhoneValue("");
                                   }}
-                                  className="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold text-[11px] transition-colors"
+                                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-gold-50 text-islamic-forest border border-gold-300 font-semibold text-[11px] transition-colors"
                                 >
                                   Batal
                                 </button>
@@ -1683,35 +1891,47 @@ export default function MempelaiPortalPage() {
               </div>
 
               <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 text-gold-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchRsvp}
                   onChange={(e) => setSearchRsvp(e.target.value)}
                   placeholder="Cari nama atau ucapan..."
-                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-gold-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl luxury-input text-xs"
                 />
-                <Search className="w-3.5 h-3.5 text-gold-600 absolute left-3 top-2.5" />
+                {searchRsvp && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchRsvp("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gold-100 hover:bg-gold-200 text-gold-900 flex items-center justify-center transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
 
             {/* List of RSVP Guest Messages */}
             <div className="space-y-3">
               {isLoadingRsvp ? (
-                <div className="py-12 text-center text-xs text-islamic-forest/60">
+                <div className="py-12 text-center text-xs text-islamic-forest/70 glass-card rounded-2xl border border-gold-200">
                   <RefreshCw className="w-5 h-5 mx-auto mb-2 animate-spin text-gold-600" />
                   <p>Memuat rekapitulasi data RSVP dari Firestore...</p>
                 </div>
               ) : filteredWishes.length === 0 ? (
-                <div className="py-12 text-center text-xs text-islamic-forest/60 glass-card rounded-2xl border border-gold-200">
+                <div className="py-12 text-center text-xs text-islamic-forest/70 glass-card rounded-2xl border border-gold-200">
                   <p>Tidak ada data konfirmasi kehadiran yang sesuai filter.</p>
                 </div>
               ) : (
                 filteredWishes.map((item) => (
                   <div
                     key={item.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-white border border-gold-200 shadow-sm hover:border-gold-300 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4"
+                    className="p-4 sm:p-5 rounded-2xl glass-card border border-gold-200/90 shadow-sm hover:border-gold-400 transition-all flex items-start gap-3.5"
                   >
-                    <div className="space-y-1.5 flex-1 w-full">
+                    <div className="w-9 h-9 rounded-2xl bg-islamic-emerald text-gold-200 border border-gold-400/60 font-serif font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+                      {(item.name || "T").trim().charAt(0).toUpperCase()}
+                    </div>
+                    <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
                         <span className="font-serif font-bold text-sm text-islamic-emerald">
                           {item.name}
@@ -1733,11 +1953,11 @@ export default function MempelaiPortalPage() {
                         )}
                       </div>
 
-                      <p className="text-xs text-islamic-forest/85 italic leading-relaxed font-sans whitespace-pre-line">
+                      <p className="text-xs text-islamic-forest/90 italic leading-relaxed font-sans whitespace-pre-line pl-3 border-l-2 border-gold-300">
                         &ldquo;{item.message}&rdquo;
                       </p>
 
-                      <p className="text-[10px] text-islamic-forest/50 font-sans">
+                      <p className="text-[10px] text-islamic-forest/55 font-sans">
                         Diterima: {item.timestamp}
                       </p>
                     </div>
@@ -1765,13 +1985,13 @@ export default function MempelaiPortalPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
               {/* Card Template 1 */}
-              <div className="p-6 sm:p-7 rounded-3xl bg-white border border-gold-300 shadow-sm flex flex-col justify-between">
+              <div className="p-6 sm:p-7 rounded-3xl glass-card ornate-border shadow-sm flex flex-col justify-between">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full border border-amber-300 uppercase tracking-wider">
+                    <span className="text-[10.5px] font-bold text-gold-900 bg-gold-100 px-3 py-1 rounded-full border border-gold-300 uppercase tracking-wider">
                       Klasik &amp; Megah
                     </span>
-                    <span className="text-xs text-slate-400 font-mono">Template 01</span>
+                    <span className="text-xs text-gold-700 font-mono font-semibold">Template 01</span>
                   </div>
 
                   <div>
@@ -1784,11 +2004,11 @@ export default function MempelaiPortalPage() {
                   </div>
 
                   <div className="flex items-center gap-2 pt-1">
-                    <span className="text-xs font-semibold text-islamic-forest/70">Warna:</span>
-                    <span className="w-5 h-5 rounded-full bg-[#0B2B26] border border-slate-200" title="Emerald" />
-                    <span className="w-5 h-5 rounded-full bg-[#163832] border border-slate-200" title="Forest" />
-                    <span className="w-5 h-5 rounded-full bg-[#C59325] border border-slate-200" title="Gold" />
-                    <span className="w-5 h-5 rounded-full bg-[#FDFBF7] border border-slate-200" title="Ivory" />
+                    <span className="text-xs font-semibold text-islamic-forest/75">Palet:</span>
+                    <span className="w-5 h-5 rounded-full bg-[#0B2B26] ring-2 ring-gold-300/80 shadow-sm" title="Emerald" />
+                    <span className="w-5 h-5 rounded-full bg-[#163832] ring-2 ring-gold-300/80 shadow-sm" title="Forest" />
+                    <span className="w-5 h-5 rounded-full bg-[#C59325] ring-2 ring-gold-300/80 shadow-sm" title="Gold" />
+                    <span className="w-5 h-5 rounded-full bg-[#FDFBF7] ring-2 ring-gold-300/80 shadow-sm" title="Ivory" />
                   </div>
                 </div>
 
@@ -1796,7 +2016,7 @@ export default function MempelaiPortalPage() {
                   <Link
                     href="/template/emerald-gold"
                     target="_blank"
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-islamic-emerald hover:bg-islamic-deep text-gold-200 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm text-center"
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-islamic-emerald hover:bg-islamic-deep border border-gold-400/50 text-gold-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm text-center active:scale-95"
                   >
                     <span>Coba Live Demo</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -1805,8 +2025,8 @@ export default function MempelaiPortalPage() {
               </div>
 
               {/* Card Template 2 */}
-              <div className="p-6 sm:p-7 rounded-3xl bg-white border-2 border-emerald-500/50 shadow-md flex flex-col justify-between relative overflow-hidden">
-                <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-bold uppercase tracking-wider">
+              <div className="p-6 sm:p-7 rounded-3xl glass-card border-2 border-emerald-600/45 shadow-md flex flex-col justify-between relative overflow-hidden">
+                <div className="absolute top-3.5 right-3.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-bold uppercase tracking-wider shadow-sm">
                   Baru
                 </div>
 
@@ -1815,7 +2035,7 @@ export default function MempelaiPortalPage() {
                     <span className="text-[10.5px] font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300 uppercase tracking-wider">
                       Modern &amp; Romantis
                     </span>
-                    <span className="text-xs text-slate-400 font-mono">Template 02</span>
+                    <span className="text-xs text-emerald-700 font-mono font-semibold pr-12">Template 02</span>
                   </div>
 
                   <div>
@@ -1828,11 +2048,11 @@ export default function MempelaiPortalPage() {
                   </div>
 
                   <div className="flex items-center gap-2 pt-1">
-                    <span className="text-xs font-semibold text-islamic-forest/70">Warna:</span>
-                    <span className="w-5 h-5 rounded-full bg-[#4A6354] border border-slate-200" title="Sage Olive" />
-                    <span className="w-5 h-5 rounded-full bg-[#7D9D8B] border border-slate-200" title="Soft Sage" />
-                    <span className="w-5 h-5 rounded-full bg-[#B57E70] border border-slate-200" title="Dusty Rose" />
-                    <span className="w-5 h-5 rounded-full bg-[#FAF7F2] border border-slate-200" title="Linen Cream" />
+                    <span className="text-xs font-semibold text-islamic-forest/75">Palet:</span>
+                    <span className="w-5 h-5 rounded-full bg-[#4A6354] ring-2 ring-emerald-300/80 shadow-sm" title="Sage Olive" />
+                    <span className="w-5 h-5 rounded-full bg-[#7D9D8B] ring-2 ring-emerald-300/80 shadow-sm" title="Soft Sage" />
+                    <span className="w-5 h-5 rounded-full bg-[#B57E70] ring-2 ring-emerald-300/80 shadow-sm" title="Dusty Rose" />
+                    <span className="w-5 h-5 rounded-full bg-[#FAF7F2] ring-2 ring-emerald-300/80 shadow-sm" title="Linen Cream" />
                   </div>
                 </div>
 
@@ -1840,7 +2060,7 @@ export default function MempelaiPortalPage() {
                   <Link
                     href="/template/sage-botanical"
                     target="_blank"
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm text-center"
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-[#4A6354] hover:bg-[#394E42] text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm text-center active:scale-95"
                   >
                     <span>Coba Live Demo</span>
                     <ExternalLink className="w-3.5 h-3.5" />
