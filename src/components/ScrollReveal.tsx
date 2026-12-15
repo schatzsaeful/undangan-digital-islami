@@ -21,6 +21,14 @@ export function ScrollReveal({
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (!("IntersectionObserver" in window) || prefersReducedMotion) {
+      setIsVisible(true);
+      return;
+    }
+
     // Check if element is already in viewport on mount
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -30,8 +38,8 @@ export function ScrollReveal({
         }
       },
       {
-        threshold: 0.1,
-        rootMargin: "0px 0px -30px 0px",
+        threshold: 0.01,
+        rootMargin: "0px 0px -10px 0px",
       }
     );
 

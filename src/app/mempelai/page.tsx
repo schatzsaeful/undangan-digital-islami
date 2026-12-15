@@ -370,7 +370,10 @@ export default function MempelaiPortalPage() {
       url = `https://api.whatsapp.com/send?text=${encoded}`;
     }
 
-    window.open(url, "_blank");
+    const win = window.open(url, "_blank", "noopener,noreferrer");
+    if (!win) {
+      window.location.href = url;
+    }
   };
 
   const handleDeleteHistory = (id: string) => {

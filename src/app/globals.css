@@ -37,13 +37,17 @@ body {
 
 /* Luxury Metallic Gold Gradients */
 .text-gold-gradient {
+  color: #c59325;
   background: linear-gradient(135deg, #c59325 0%, #ecd99a 35%, #d5a438 70%, #996e14 100%);
+  background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .text-gold-gradient-light {
+  color: #ecd99a;
   background: linear-gradient(135deg, #ecd99a 0%, #fff7da 50%, #d5a438 100%);
+  background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }

@@ -142,6 +142,15 @@ export function SageBotanicalInvitation({ guestName: propGuestName }: SageBotani
     }
   }, []);
 
+  // Body scroll lock while cover is closed
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = isOpen ? "" : "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
+
   // Audio setup
   useEffect(() => {
     if (typeof window !== "undefined") {

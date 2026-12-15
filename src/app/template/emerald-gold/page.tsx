@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, Suspense } from "react";
+import React, { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { invitationConfig } from "@/config/invitation";
 import { Cover } from "@/components/Cover";
@@ -27,10 +27,21 @@ function EmeraldGoldContent() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const audioPlayerRef = useRef<AudioPlayerHandle | null>(null);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = isCoverOpen ? "" : "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isCoverOpen]);
+
   const handleOpenInvitation = () => {
     audioPlayerRef.current?.playNow();
     setIsCoverOpen(true);
     setIsPlayingAudio(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo(0, 0);
+    }
   };
 
   const handleToggleAudio = () => {
@@ -66,6 +77,7 @@ function EmeraldGoldContent() {
         src={invitationConfig.audio.src}
         isPlaying={isPlayingAudio}
         onTogglePlay={handleToggleAudio}
+        onPlayingChange={setIsPlayingAudio}
         startTime={invitationConfig.audio.startTime}
         showButton={isCoverOpen}
       />

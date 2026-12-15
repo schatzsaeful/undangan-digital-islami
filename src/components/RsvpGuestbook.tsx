@@ -90,6 +90,14 @@ export function RsvpGuestbook({ initialGuestName = "" }: RsvpGuestbookProps) {
             console.warn("Firestore onSnapshot error, falling back to local:", error);
             setIsUsingFirebase(false);
             setIsLoadingWishes(false);
+            try {
+              const saved = localStorage.getItem("walimah_wishes");
+              if (saved) {
+                setWishes(JSON.parse(saved));
+              }
+            } catch {
+              // ignore
+            }
           }
         );
         return () => unsubscribe();

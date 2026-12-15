@@ -11,12 +11,13 @@ interface AudioPlayerProps {
   src: string;
   isPlaying: boolean;
   onTogglePlay: () => void;
+  onPlayingChange?: (playing: boolean) => void;
   startTime?: number;
   showButton?: boolean;
 }
 
 export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(function AudioPlayer(
-  { src, isPlaying, onTogglePlay, startTime = 0, showButton = true },
+  { src, isPlaying, onTogglePlay, onPlayingChange, startTime = 0, showButton = true },
   ref
 ) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -48,9 +49,11 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
         playPromise
           .then(() => {
             applyInitialSeek();
+            onPlayingChange?.(true);
           })
           .catch((err) => {
             console.warn("Autoplay blocked or audio interrupted:", err);
+            onPlayingChange?.(false);
           });
       }
     },
@@ -71,6 +74,7 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
             })
             .catch((err) => {
               console.warn("Autoplay blocked or audio interrupted:", err);
+              onPlayingChange?.(false);
             });
         }
       }
@@ -83,12 +87,18 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
     <>
       <audio
         ref={audioRef}
-        src={mediaSrc}
         loop
         preload="auto"
         onLoadedMetadata={applyInitialSeek}
         onCanPlay={applyInitialSeek}
-      />
+        onPlay={() => onPlayingChange?.(true)}
+        onPause={() => onPlayingChange?.(false)}
+      >
+        <source src={mediaSrc} type={src.endsWith(".m4a") ? "audio/mp4" : "audio/mpeg"} />
+        {src.endsWith(".m4a") && (
+          <source src="/audio/backsound.mp3#t=76.3" type="audio/mpeg" />
+        )}
+      </audio>
       {showButton && (
         <button
           onClick={onTogglePlay}

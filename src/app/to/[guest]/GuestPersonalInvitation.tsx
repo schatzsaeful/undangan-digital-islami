@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { invitationConfig } from "@/config/invitation";
 import { Cover } from "@/components/Cover";
 import { AudioPlayer, AudioPlayerHandle } from "@/components/AudioPlayer";
@@ -26,10 +26,21 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const audioPlayerRef = useRef<AudioPlayerHandle | null>(null);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = isCoverOpen ? "" : "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isCoverOpen]);
+
   const handleOpenInvitation = () => {
     audioPlayerRef.current?.playNow();
     setIsCoverOpen(true);
     setIsPlayingAudio(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo(0, 0);
+    }
   };
 
   const handleToggleAudio = () => {
@@ -62,6 +73,7 @@ export function GuestPersonalInvitation({ guestName }: GuestPersonalInvitationPr
         src={invitationConfig.audio.src}
         isPlaying={isPlayingAudio}
         onTogglePlay={handleToggleAudio}
+        onPlayingChange={setIsPlayingAudio}
         startTime={invitationConfig.audio.startTime}
         showButton={isCoverOpen}
       />
