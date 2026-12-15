@@ -26,6 +26,10 @@ import {
   Info,
   Palette,
   Lock,
+  Phone,
+  Pencil,
+  Plus,
+  X,
 } from "lucide-react";
 import { invitationConfig } from "@/config/invitation";
 import { RubElHizb } from "@/components/IslamicOrnaments";
@@ -37,9 +41,128 @@ interface SavedGuest {
   id: string;
   name: string;
   phone: string;
+  category?: string;
+  tone?: "formal" | "friendly";
   url: string;
   createdAt: string;
   sent: boolean;
+  isPreset?: boolean;
+}
+
+const DEFAULT_CATEGORIES = [
+  "Teman",
+  "Guru & KPM",
+  "Sekolah",
+  "MDT",
+  "FKDT - MDT",
+  "Alumni",
+  "Anak-anak",
+  "Other",
+] as const;
+
+const PRESET_GUEST_GROUPS: Array<{
+  category: string;
+  defaultTone: "formal" | "friendly";
+  names: string[];
+}> = [
+  {
+    category: "Teman",
+    defaultTone: "friendly",
+    names: ["Alfa", "Teguh", "Sahrul", "Syifa", "Opik"],
+  },
+  {
+    category: "Guru & KPM",
+    defaultTone: "formal",
+    names: ["Kang Rasyid (Ocid)", "Kang Aziz"],
+  },
+  {
+    category: "Sekolah",
+    defaultTone: "formal",
+    names: ["Bu Hj. Kokom Komalawati"],
+  },
+  {
+    category: "MDT",
+    defaultTone: "formal",
+    names: [
+      "PTK MDT Al-Furqon",
+      "Wawa",
+      "Hanifah",
+      "Kak Oza & Suami",
+      "Savaranti",
+      "Orang tua santri MDT Al-Furqon",
+      "Bibi Al-Farizi",
+      "Wanda",
+      "Dede",
+    ],
+  },
+  {
+    category: "FKDT - MDT",
+    defaultTone: "formal",
+    names: [
+      "Kang Agus",
+      "A Arif",
+      "A Imam",
+      "DPAC-DPRa FKDT Ujungberung",
+      "Rahmat",
+    ],
+  },
+  {
+    category: "Alumni",
+    defaultTone: "friendly",
+    names: [
+      "Ia",
+      "Lulu",
+      "Hamdan",
+      "Zaka",
+      "Fauzan",
+      "Ilham",
+      "Putih",
+      "KKN 35",
+      "RCI 2018",
+      "Purna ROHIS 14-15",
+    ],
+  },
+  {
+    category: "Anak-anak",
+    defaultTone: "friendly",
+    names: ["Alumni ROHIS BU (SMK)", "Alumni ROHIS BU (SMP)", "Rindiani"],
+  },
+  {
+    category: "Other",
+    defaultTone: "friendly",
+    names: ["Ferdi", "A Bani", "Dedeh"],
+  },
+];
+
+function generateGuestSlug(name: string): string {
+  const trimmed = name.trim().replace(/\s+/g, " ");
+  if (!trimmed) return "Tamu_Undangan";
+  const withUnderscores = trimmed.replace(/ /g, "_");
+  return encodeURIComponent(withUnderscores)
+    .replace(/\(/g, "%28")
+    .replace(/\)/g, "%29")
+    .replace(/\.$/, "%2E");
+}
+
+function buildPresetGuests(originUrl: string): SavedGuest[] {
+  const list: SavedGuest[] = [];
+  PRESET_GUEST_GROUPS.forEach((group, gIdx) => {
+    group.names.forEach((guestName, nIdx) => {
+      const id = `preset-${gIdx + 1}-${nIdx + 1}`;
+      list.push({
+        id,
+        name: guestName,
+        phone: "",
+        category: group.category,
+        tone: group.defaultTone,
+        url: `${originUrl}/to/${generateGuestSlug(guestName)}`,
+        createdAt: "Daftar Bawaan",
+        sent: false,
+        isPreset: true,
+      });
+    });
+  });
+  return list;
 }
 
 interface FirestoreWish {
@@ -125,6 +248,7 @@ export default function MempelaiPortalPage() {
   // Generator State
   const [guestName, setGuestName] = useState("");
   const [phone, setPhone] = useState("");
+  const [guestCategory, setGuestCategory] = useState<string>("Teman");
   const [salutation, setSalutation] = useState("Yth. Bapak/Ibu/Saudara/i:");
   const [tone, setTone] = useState<"formal" | "friendly">("formal");
   const [copiedLink, setCopiedLink] = useState(false);
@@ -132,6 +256,16 @@ export default function MempelaiPortalPage() {
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const [history, setHistory] = useState<SavedGuest[]>([]);
   const [baseUrl, setBaseUrl] = useState("https://walimatulurs-heri-asri.vercel.app");
+
+  // Guest List Filter, Inline Phone Edit & Bulk Import State
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
+  const [guestSearch, setGuestSearch] = useState("");
+  const [editingPhoneId, setEditingPhoneId] = useState<string | null>(null);
+  const [editingPhoneValue, setEditingPhoneValue] = useState("");
+  const [showBulkImport, setShowBulkImport] = useState(false);
+  const [bulkImportText, setBulkImportText] = useState("");
+  const [bulkImportCategory, setBulkImportCategory] = useState<string>("Teman");
+  const [deletedPresetIds, setDeletedPresetIds] = useState<string[]>([]);
 
   // WhatsApp Templates Customization State
   const [templates, setTemplates] = useState<{
@@ -152,7 +286,8 @@ export default function MempelaiPortalPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setBaseUrl(window.location.origin);
+      const currentOrigin = window.location.origin;
+      setBaseUrl(currentOrigin);
 
       // Check session unlock state
       try {
@@ -163,14 +298,55 @@ export default function MempelaiPortalPage() {
         // ignore
       }
 
-      // Load Guest History
+      // Load Guest History & Merge Preset Guests
       try {
-        const savedHistory = localStorage.getItem("walimah_guest_history");
-        if (savedHistory) {
-          setHistory(JSON.parse(savedHistory));
+        const rawDeleted = localStorage.getItem("walimah_deleted_preset_ids");
+        const deletedIds: string[] = rawDeleted ? JSON.parse(rawDeleted) : [];
+        setDeletedPresetIds(deletedIds);
+
+        const savedHistoryRaw = localStorage.getItem("walimah_guest_history");
+        const savedList: SavedGuest[] = savedHistoryRaw ? JSON.parse(savedHistoryRaw) : [];
+
+        const presets = buildPresetGuests(currentOrigin);
+        const savedById = new Map(savedList.map((g) => [g.id, g]));
+        const savedByNameLower = new Map(
+          savedList.map((g) => [g.name.trim().toLowerCase(), g])
+        );
+
+        // Keep non-preset custom guests first, followed by merged presets
+        const customGuests = savedList
+          .filter((g) => !presets.some((p) => p.id === g.id || p.name.trim().toLowerCase() === g.name.trim().toLowerCase()))
+          .map((g) => ({
+            ...g,
+            url: `${currentOrigin}/to/${generateGuestSlug(g.name)}`,
+          }));
+
+        const mergedPresets: SavedGuest[] = [];
+        for (const preset of presets) {
+          if (deletedIds.includes(preset.id)) continue;
+          const existing =
+            savedById.get(preset.id) ||
+            savedByNameLower.get(preset.name.trim().toLowerCase());
+          if (existing) {
+            mergedPresets.push({
+              ...preset,
+              ...existing,
+              id: preset.id,
+              category: existing.category || preset.category,
+              tone: existing.tone || preset.tone,
+              url: `${currentOrigin}/to/${generateGuestSlug(existing.name || preset.name)}`,
+              isPreset: true,
+            });
+          } else {
+            mergedPresets.push(preset);
+          }
         }
+
+        const combined = [...customGuests, ...mergedPresets];
+        setHistory(combined);
+        localStorage.setItem("walimah_guest_history", JSON.stringify(combined));
       } catch {
-        // ignore
+        setHistory(buildPresetGuests(currentOrigin));
       }
 
       // Load Custom WhatsApp Templates
@@ -273,38 +449,32 @@ export default function MempelaiPortalPage() {
     });
   };
 
-  const generateSlug = (name: string) => {
-    const cleaned = name
-      .trim()
-      .replace(/&/g, "dan")
-      .replace(/[^a-zA-Z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
-    return cleaned || "Tamu-Undangan";
-  };
-
-  const slug = guestName.trim() ? generateSlug(guestName) : "Nama-Tamu";
+  const slug = guestName.trim() ? generateGuestSlug(guestName) : "Nama_Tamu";
   const invitationUrl = `${baseUrl}/to/${slug}`;
 
   // Parse template with live dynamic placeholders (using callback to prevent $ pattern bugs)
-  const formatMessage = () => {
-    const formattedGuest = guestName.trim() || "[Nama Tamu]";
-    const currentTemplate = templates[tone];
+  const formatMessageForGuest = (
+    targetName: string,
+    targetUrl: string,
+    targetTone: "formal" | "friendly" = tone,
+    targetSalutation: string = salutation
+  ) => {
+    const formattedGuest = targetName.trim() || "[Nama Tamu]";
+    const currentTemplate = templates[targetTone];
     const lokasiFull = `${invitationConfig.events.resepsi.locationName} (${invitationConfig.events.resepsi.address})`;
     const mempelaiShort = `${invitationConfig.groom.nickName} & ${invitationConfig.bride.nickName}`;
 
     return currentTemplate
       .replace(/{nama}/g, () => formattedGuest)
-      .replace(/{sapaan}/g, () => salutation)
-      .replace(/{link}/g, () => invitationUrl)
+      .replace(/{sapaan}/g, () => targetSalutation)
+      .replace(/{link}/g, () => targetUrl)
       .replace(/{tanggal}/g, () => invitationConfig.events.resepsi.date)
       .replace(/{waktu}/g, () => invitationConfig.events.resepsi.time)
       .replace(/{lokasi}/g, () => lokasiFull)
       .replace(/{mempelai}/g, () => mempelaiShort);
   };
 
-  const messageText = formatMessage();
+  const messageText = formatMessageForGuest(guestName, invitationUrl, tone, salutation);
 
   const handleCopyLink = async () => {
     const ok = await copyToClipboardSafe(invitationUrl);
@@ -324,23 +494,36 @@ export default function MempelaiPortalPage() {
     }
   };
 
-  const recordToHistory = (markSent: boolean) => {
-    if (!guestName.trim()) return;
+  const recordToHistory = (markSent: boolean, forceUpdatePhone = false) => {
+    const trimmedName = guestName.trim();
+    if (!trimmedName) return;
 
-    const existingIndex = history.findIndex((h) => h.url === invitationUrl);
+    const existingIndex = history.findIndex(
+      (h) =>
+        h.url === invitationUrl ||
+        h.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
     if (existingIndex >= 0) {
-      if (markSent) {
-        const updated = [...history];
-        updated[existingIndex].sent = true;
-        saveHistoryToStorage(updated);
-      }
+      const updated = [...history];
+      const currentItem = updated[existingIndex];
+      updated[existingIndex] = {
+        ...currentItem,
+        phone: forceUpdatePhone || phone.trim() ? phone.trim() : currentItem.phone,
+        category: guestCategory || currentItem.category,
+        tone,
+        url: invitationUrl,
+        sent: markSent ? true : currentItem.sent,
+      };
+      saveHistoryToStorage(updated);
       return;
     }
 
     const newGuest: SavedGuest = {
       id: Date.now().toString(),
-      name: guestName.trim(),
+      name: trimmedName,
       phone: phone.trim(),
+      category: guestCategory,
+      tone,
       url: invitationUrl,
       createdAt: new Intl.DateTimeFormat("id-ID", {
         dateStyle: "short",
@@ -352,23 +535,19 @@ export default function MempelaiPortalPage() {
     saveHistoryToStorage([newGuest, ...history]);
   };
 
-  const handleSendWhatsApp = () => {
-    recordToHistory(true);
-    const encoded = encodeURIComponent(messageText);
+  const openWhatsAppUrl = (rawPhone: string, textToSend: string) => {
+    const encoded = encodeURIComponent(textToSend);
 
-    let cleanPhone = phone.replace(/[^0-9]/g, "");
+    let cleanPhone = rawPhone.replace(/[^0-9]/g, "");
     if (cleanPhone.startsWith("0")) {
       cleanPhone = "62" + cleanPhone.slice(1);
     } else if (cleanPhone.startsWith("8")) {
       cleanPhone = "62" + cleanPhone;
     }
 
-    let url = "";
-    if (cleanPhone) {
-      url = `https://wa.me/${cleanPhone}?text=${encoded}`;
-    } else {
-      url = `https://api.whatsapp.com/send?text=${encoded}`;
-    }
+    const url = cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encoded}`
+      : `https://api.whatsapp.com/send?text=${encoded}`;
 
     const win = window.open(url, "_blank", "noopener,noreferrer");
     if (!win) {
@@ -376,7 +555,153 @@ export default function MempelaiPortalPage() {
     }
   };
 
+  const handleSendWhatsApp = () => {
+    recordToHistory(true);
+    openWhatsAppUrl(phone, messageText);
+  };
+
+  const handleDirectSendGuest = (item: SavedGuest) => {
+    const updated = history.map((h) =>
+      h.id === item.id ? { ...h, sent: true } : h
+    );
+    saveHistoryToStorage(updated);
+
+    const guestTone = item.tone || tone;
+    const text = formatMessageForGuest(item.name, item.url, guestTone, salutation);
+    openWhatsAppUrl(item.phone || "", text);
+  };
+
+  const handleStartEditPhone = (item: SavedGuest) => {
+    setEditingPhoneId(item.id);
+    setEditingPhoneValue(item.phone || "");
+  };
+
+  const handleSaveInlinePhone = (id: string) => {
+    const cleanedInput = editingPhoneValue.trim();
+    const targetGuest = history.find((h) => h.id === id);
+    const updated = history.map((item) =>
+      item.id === id ? { ...item, phone: cleanedInput } : item
+    );
+    saveHistoryToStorage(updated);
+
+    if (
+      targetGuest &&
+      guestName.trim().toLowerCase() === targetGuest.name.trim().toLowerCase()
+    ) {
+      setPhone(cleanedInput);
+    }
+
+    setEditingPhoneId(null);
+    setEditingPhoneValue("");
+  };
+
+  const handleBulkImport = () => {
+    const lines = bulkImportText.split(/\r?\n/);
+    let currentCat = bulkImportCategory || "Teman";
+    const updated = [...history];
+    let addedCount = 0;
+
+    const nowFormatted = new Intl.DateTimeFormat("id-ID", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date());
+
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) continue;
+
+      // Category header lines starting with * (e.g. *Teman or *Bolo")
+      if (trimmed.startsWith("*")) {
+        const rawCat = trimmed.replace(/^\*+/, "").replace(/["']+$/, "").trim();
+        if (rawCat) {
+          currentCat = /^bolo$/i.test(rawCat) ? "Teman" : rawCat;
+        }
+        continue;
+      }
+
+      // Strip leading numbering/bullets and stray leading dots
+      let cleanedLine = trimmed
+        .replace(/^[\s\u2007]*(?:\d+[\.\)]\s*|[-•]\s*)?(?:\.\s*)?/, "")
+        .trim();
+      if (!cleanedLine) continue;
+
+      // Extract optional trailing phone number (e.g. "Nama - 08123456789")
+      let parsedPhone = "";
+      const phoneMatch = cleanedLine.match(
+        /^(.*?)\s*[-|,]\s*(\+?62[\d\s-]{8,16}|08[\d\s-]{7,15})\s*$/
+      );
+      if (phoneMatch && phoneMatch[1].trim()) {
+        cleanedLine = phoneMatch[1].trim();
+        parsedPhone = phoneMatch[2].replace(/\s+/g, "").trim();
+      }
+
+      const existingIdx = updated.findIndex(
+        (h) => h.name.trim().toLowerCase() === cleanedLine.toLowerCase()
+      );
+      const guestUrl = `${baseUrl}/to/${generateGuestSlug(cleanedLine)}`;
+      const autoTone: "formal" | "friendly" =
+        currentCat === "Guru & KPM" ||
+        currentCat === "Sekolah" ||
+        currentCat === "FKDT - MDT"
+          ? "formal"
+          : "friendly";
+
+      if (existingIdx >= 0) {
+        updated[existingIdx] = {
+          ...updated[existingIdx],
+          phone: parsedPhone || updated[existingIdx].phone,
+          category: currentCat || updated[existingIdx].category,
+          url: guestUrl,
+        };
+      } else {
+        addedCount += 1;
+        updated.unshift({
+          id: `custom-${Date.now()}-${addedCount}`,
+          name: cleanedLine,
+          phone: parsedPhone,
+          category: currentCat,
+          tone: autoTone,
+          url: guestUrl,
+          createdAt: nowFormatted,
+          sent: false,
+        });
+      }
+    }
+
+    saveHistoryToStorage(updated);
+    setBulkImportText("");
+    setShowBulkImport(false);
+  };
+
+  const persistDeletedPresetIds = (ids: string[]) => {
+    setDeletedPresetIds(ids);
+    try {
+      localStorage.setItem("walimah_deleted_preset_ids", JSON.stringify(ids));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleRestorePresets = () => {
+    persistDeletedPresetIds([]);
+    const presets = buildPresetGuests(baseUrl);
+    const existingIds = new Set(history.map((h) => h.id));
+    const existingNames = new Set(
+      history.map((h) => h.name.trim().toLowerCase())
+    );
+    const missingPresets = presets.filter(
+      (p) =>
+        !existingIds.has(p.id) &&
+        !existingNames.has(p.name.trim().toLowerCase())
+    );
+    saveHistoryToStorage([...history, ...missingPresets]);
+  };
+
   const handleDeleteHistory = (id: string) => {
+    const target = history.find((h) => h.id === id);
+    if (target?.isPreset && !deletedPresetIds.includes(id)) {
+      persistDeletedPresetIds([...deletedPresetIds, id]);
+    }
     const updated = history.filter((h) => h.id !== id);
     saveHistoryToStorage(updated);
   };
@@ -387,6 +712,29 @@ export default function MempelaiPortalPage() {
     );
     saveHistoryToStorage(updated);
   };
+
+  // Guest Categories & Filtering
+  const availableCategories = Array.from(
+    new Set([
+      ...DEFAULT_CATEGORIES,
+      ...history.map((h) => h.category).filter((c): c is string => Boolean(c)),
+    ])
+  );
+
+  const filteredGuests = history.filter((item) => {
+    const itemCat = item.category || "Other";
+    const matchesCat =
+      selectedCategoryFilter === "all" || itemCat === selectedCategoryFilter;
+    const q = guestSearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      (item.phone && item.phone.toLowerCase().includes(q)) ||
+      itemCat.toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  });
+
+  const sentGuestsCount = history.filter((h) => h.sent).length;
 
   // RSVP Statistics Calculations
   const totalRsvp = wishes.length;
@@ -584,23 +932,42 @@ export default function MempelaiPortalPage() {
                   </p>
                 </div>
 
-                {/* Salutation Selector */}
-                <div>
-                  <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
-                    Sapaan Penghormatan
-                  </label>
-                  <select
-                    value={salutation}
-                    onChange={(e) => setSalutation(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
-                  >
-                    <option value="Yth. Bapak/Ibu/Saudara/i:">Yth. Bapak/Ibu/Saudara/i:</option>
-                    <option value="Yth. Ustadz/Ustadzah:">Yth. Ustadz/Ustadzah:</option>
-                    <option value="Yth. Guru Kami:">Yth. Guru Kami:</option>
-                    <option value="Kepada Sahabatku:">Kepada Sahabatku:</option>
-                    <option value="Yth. Rekan Kerja:">Yth. Rekan Kerja:</option>
-                    <option value="Yth. Keluarga Besar:">Yth. Keluarga Besar:</option>
-                  </select>
+                {/* Category & Salutation Selectors */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
+                      Kategori Tamu
+                    </label>
+                    <select
+                      value={guestCategory}
+                      onChange={(e) => setGuestCategory(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
+                    >
+                      {availableCategories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
+                      Sapaan Penghormatan
+                    </label>
+                    <select
+                      value={salutation}
+                      onChange={(e) => setSalutation(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
+                    >
+                      <option value="Yth. Bapak/Ibu/Saudara/i:">Yth. Bapak/Ibu/Saudara/i:</option>
+                      <option value="Yth. Ustadz/Ustadzah:">Yth. Ustadz/Ustadzah:</option>
+                      <option value="Yth. Guru Kami:">Yth. Guru Kami:</option>
+                      <option value="Kepada Sahabatku:">Kepada Sahabatku:</option>
+                      <option value="Yth. Rekan Kerja:">Yth. Rekan Kerja:</option>
+                      <option value="Yth. Keluarga Besar:">Yth. Keluarga Besar:</option>
+                    </select>
+                  </div>
                 </div>
 
                 {/* Optional Phone Number */}
@@ -608,13 +975,26 @@ export default function MempelaiPortalPage() {
                   <label className="block text-xs font-bold text-islamic-emerald uppercase tracking-wider mb-1.5 font-sans">
                     Nomor WhatsApp Tamu (Opsional)
                   </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Contoh: 081234567890"
-                    className="w-full px-4 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="Contoh: 081234567890"
+                      className="flex-1 px-4 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 shadow-sm text-islamic-emerald"
+                    />
+                    {guestName.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => recordToHistory(false, true)}
+                        title="Simpan tamu / perbarui nomor telepon ke Daftar Tamu"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-islamic-emerald hover:bg-islamic-forest text-gold-200 text-xs font-semibold shadow-sm transition-all active:scale-95"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Simpan</span>
+                      </button>
+                    )}
+                  </div>
                   <p className="text-[11px] text-islamic-forest/60 mt-1 italic">
                     Bila diisi, tombol kirim langsung membuka chat ke nomor tersebut.
                   </p>
@@ -840,120 +1220,359 @@ export default function MempelaiPortalPage() {
               </div>
 
               {/* Guest Management / History Table */}
-              <div className="p-5 sm:p-6 rounded-3xl glass-card border border-gold-300 shadow-sm">
-                <div className="flex items-center justify-between border-b border-gold-200 pb-3 mb-4">
+              <div className="p-5 sm:p-6 rounded-3xl glass-card border border-gold-300 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gold-200 pb-3">
                   <div className="flex items-center gap-2">
                     <Users className="w-5 h-5 text-gold-600" />
-                    <span className="font-serif font-bold text-base sm:text-lg text-islamic-emerald">
-                      Daftar Tamu Dibuat ({history.length})
-                    </span>
+                    <div>
+                      <span className="font-serif font-bold text-base sm:text-lg text-islamic-emerald">
+                        Daftar Tamu ({history.length})
+                      </span>
+                      <span className="ml-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        Terkirim: {sentGuestsCount}/{history.length}
+                      </span>
+                    </div>
                   </div>
 
-                  {history.length > 0 && (
-                    confirmClearHistory ? (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            saveHistoryToStorage([]);
-                            setConfirmClearHistory(false);
-                          }}
-                          className="text-[11px] bg-red-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-red-700 transition-colors"
-                        >
-                          Yakin Hapus?
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmClearHistory(false)}
-                          className="text-[11px] text-gray-500 hover:text-gray-700 px-1.5 py-1"
-                        >
-                          Batal
-                        </button>
-                      </div>
-                    ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowBulkImport((prev) => !prev)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gold-100 hover:bg-gold-200 text-gold-900 border border-gold-300 text-[11px] font-semibold transition-all"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{showBulkImport ? "Tutup Import" : "Tambah Massal"}</span>
+                    </button>
+
+                    {deletedPresetIds.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setConfirmClearHistory(true)}
-                        className="text-[11px] text-red-600 hover:underline flex items-center gap-1"
+                        onClick={handleRestorePresets}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-gold-50 text-islamic-emerald border border-gold-300 text-[11px] font-semibold transition-all"
+                        title="Kembalikan daftar 38 tamu bawaan yang terhapus"
                       >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Hapus Semua</span>
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Muat Bawaan</span>
                       </button>
-                    )
-                  )}
-                </div>
+                    )}
 
-                {history.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-islamic-forest/60">
-                    <p>Belum ada riwayat undangan yang dibuat.</p>
-                    <p className="mt-1">Ketik nama tamu di samping untuk mulai membuat tautan.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                    {history.map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-3 rounded-2xl bg-white border border-gold-200 flex items-center justify-between gap-2.5 text-xs shadow-sm hover:border-gold-300 transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <button
-                            type="button"
-                            onClick={() => toggleSentStatus(item.id)}
-                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
-                              item.sent
-                                ? "bg-emerald-500 border-emerald-600 text-white"
-                                : "border-gray-300 text-transparent hover:border-emerald-400"
-                            }`}
-                            title={item.sent ? "Tandai Belum Terkirim" : "Tandai Sudah Terkirim"}
-                          >
-                            <Check className="w-3 h-3" />
-                          </button>
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className={`font-semibold truncate ${
-                                item.sent ? "text-gray-500 line-through" : "text-islamic-emerald"
-                              }`}
-                            >
-                              {item.name}
-                            </p>
-                            <p className="text-[10px] text-islamic-forest/60 truncate">
-                              {item.phone ? `${item.phone} • ` : ""}
-                              {item.createdAt}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg bg-gray-100 hover:bg-gold-100 text-gray-700 hover:text-gold-800 transition-colors"
-                            title="Buka Undangan"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
+                    {history.length > 0 &&
+                      (confirmClearHistory ? (
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
-                              setGuestName(item.name);
-                              if (item.phone) setPhone(item.phone);
+                              const allPresetIds = buildPresetGuests(baseUrl).map((p) => p.id);
+                              persistDeletedPresetIds(allPresetIds);
+                              saveHistoryToStorage([]);
+                              setConfirmClearHistory(false);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-gold-100 hover:bg-gold-200 text-gold-900 font-medium text-[11px] transition-colors"
+                            className="text-[11px] bg-red-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-red-700 transition-colors"
                           >
-                            Pilih
+                            Yakin Hapus?
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteHistory(item.id)}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 transition-colors"
-                            title="Hapus"
+                            onClick={() => setConfirmClearHistory(false)}
+                            className="text-[11px] text-gray-500 hover:text-gray-700 px-1.5 py-1"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            Batal
                           </button>
                         </div>
-                      </div>
-                    ))}
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearHistory(true)}
+                          className="text-[11px] text-red-600 hover:underline flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Hapus Semua</span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+
+                {/* Bulk Import Drawer */}
+                {showBulkImport && (
+                  <div className="p-4 rounded-2xl bg-white border-2 border-gold-300 space-y-3 animate-fade-in">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-islamic-emerald uppercase tracking-wider">
+                        Tambah Banyak Tamu Sekaligus
+                      </p>
+                      <select
+                        value={bulkImportCategory}
+                        onChange={(e) => setBulkImportCategory(e.target.value)}
+                        className="px-2.5 py-1 rounded-lg border border-gold-300 bg-gold-50/50 text-xs font-semibold text-islamic-emerald"
+                      >
+                        {availableCategories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            Kategori: {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <p className="text-[11px] text-islamic-forest/70 leading-relaxed">
+                      Tempel daftar nama (1 baris 1 nama). Mendukung judul kategori dengan tanda <code>*Kategori</code> dan opsional nomor HP dengan pemisah <code>Nama - 0812xxx</code>.
+                    </p>
+                    <textarea
+                      rows={5}
+                      value={bulkImportText}
+                      onChange={(e) => setBulkImportText(e.target.value)}
+                      placeholder={"*Teman\n1. Budi - 081234567890\n2. Siti"}
+                      className="w-full p-3 rounded-xl border border-gold-300 bg-gold-50/20 text-xs text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowBulkImport(false)}
+                        className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBulkImport}
+                        disabled={!bulkImportText.trim()}
+                        className="px-4 py-1.5 rounded-xl bg-islamic-emerald hover:bg-islamic-forest disabled:opacity-50 text-gold-200 text-xs font-semibold shadow-sm"
+                      >
+                        Tambahkan ke Daftar
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Search & Category Filter Pills */}
+                {history.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-islamic-forest/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={guestSearch}
+                        onChange={(e) => setGuestSearch(e.target.value)}
+                        placeholder="Cari nama tamu, kategori, atau nomor telepon..."
+                        className="w-full pl-9 pr-8 py-2 rounded-xl border border-gold-300 bg-white text-xs text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500"
+                      />
+                      {guestSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setGuestSearch("")}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategoryFilter("all")}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                          selectedCategoryFilter === "all"
+                            ? "bg-islamic-emerald text-gold-200 border-islamic-deep shadow-sm"
+                            : "bg-white text-islamic-forest border-gold-300 hover:bg-gold-50"
+                        }`}
+                      >
+                        Semua ({history.length})
+                      </button>
+                      {availableCategories.map((cat) => {
+                        const count = history.filter(
+                          (h) => (h.category || "Other") === cat
+                        ).length;
+                        if (count === 0) return null;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setSelectedCategoryFilter(cat)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                              selectedCategoryFilter === cat
+                                ? "bg-islamic-emerald text-gold-200 border-islamic-deep shadow-sm"
+                                : "bg-white text-islamic-forest border-gold-300 hover:bg-gold-50"
+                            }`}
+                          >
+                            {cat} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {filteredGuests.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-islamic-forest/60">
+                    {history.length === 0 ? (
+                      <>
+                        <p>Belum ada daftar tamu undangan.</p>
+                        <p className="mt-1">Ketik nama tamu di samping atau klik Muat Bawaan.</p>
+                      </>
+                    ) : (
+                      <p>Tidak ada tamu yang cocok dengan pencarian / kategori ini.</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+                    {filteredGuests.map((item) => {
+                      const isEditingPhone = editingPhoneId === item.id;
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-2xl bg-white border border-gold-200 text-xs shadow-sm hover:border-gold-300 transition-colors space-y-2"
+                        >
+                          <div className="flex items-start sm:items-center justify-between gap-2.5">
+                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                              <button
+                                type="button"
+                                onClick={() => toggleSentStatus(item.id)}
+                                className={`mt-0.5 sm:mt-0 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
+                                  item.sent
+                                    ? "bg-emerald-500 border-emerald-600 text-white"
+                                    : "border-gray-300 text-transparent hover:border-emerald-400"
+                                }`}
+                                title={item.sent ? "Tandai Belum Terkirim" : "Tandai Sudah Terkirim"}
+                              >
+                                <Check className="w-3 h-3" />
+                              </button>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p
+                                    className={`font-semibold break-words ${
+                                      item.sent ? "text-gray-500 line-through" : "text-islamic-emerald"
+                                    }`}
+                                  >
+                                    {item.name}
+                                  </p>
+                                  {item.category && (
+                                    <span className="px-2 py-0.5 rounded-full bg-gold-100/80 text-gold-900 border border-gold-300/70 text-[10px] font-semibold">
+                                      {item.category}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Phone display or Add/Edit trigger */}
+                                {!isEditingPhone && (
+                                  <div className="flex flex-wrap items-center gap-2 mt-1">
+                                    {item.phone ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStartEditPhone(item)}
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-lg transition-colors"
+                                        title="Klik untuk ubah nomor telepon"
+                                      >
+                                        <Phone className="w-3 h-3 text-emerald-600" />
+                                        <span>{item.phone}</span>
+                                        <Pencil className="w-2.5 h-2.5 text-emerald-600 ml-0.5" />
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStartEditPhone(item)}
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-gold-800 hover:text-islamic-emerald bg-gold-50 hover:bg-gold-100 border border-dashed border-gold-300 px-2 py-0.5 rounded-lg transition-colors"
+                                      >
+                                        <Phone className="w-3 h-3 text-gold-700" />
+                                        <span>+ Tambah No. Telepon</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleDirectSendGuest(item)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-sm transition-colors"
+                                title={
+                                  item.phone
+                                    ? `Kirim WhatsApp ke ${item.phone}`
+                                    : "Kirim via WhatsApp (pilih kontak di WA)"
+                                }
+                              >
+                                <Send className="w-3 h-3" />
+                                <span className="hidden sm:inline">WA</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setGuestName(item.name);
+                                  setPhone(item.phone || "");
+                                  if (item.category) setGuestCategory(item.category);
+                                  if (item.tone) setTone(item.tone);
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-gold-100 hover:bg-gold-200 text-gold-900 font-semibold text-[11px] transition-colors"
+                                title="Muat ke pratinjau editor"
+                              >
+                                Pilih
+                              </button>
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1.5 rounded-lg bg-gray-100 hover:bg-gold-100 text-gray-700 hover:text-gold-800 transition-colors"
+                                title="Buka Undangan Tamu"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteHistory(item.id)}
+                                className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 transition-colors"
+                                title="Hapus Tamu"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Inline Phone Number Editor */}
+                          {isEditingPhone && (
+                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-gold-100 animate-fade-in">
+                              <div className="relative flex-1 min-w-[180px]">
+                                <Phone className="w-3.5 h-3.5 text-gold-700 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <input
+                                  type="tel"
+                                  value={editingPhoneValue}
+                                  onChange={(e) => setEditingPhoneValue(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      handleSaveInlinePhone(item.id);
+                                    } else if (e.key === "Escape") {
+                                      setEditingPhoneId(null);
+                                    }
+                                  }}
+                                  placeholder="Contoh: 081234567890 (kosongkan untuk hapus)"
+                                  autoFocus
+                                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-gold-400 bg-gold-50/30 text-xs text-islamic-emerald focus:outline-none focus:ring-2 focus:ring-gold-500"
+                                />
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveInlinePhone(item.id)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-[11px] shadow-sm transition-colors"
+                                >
+                                  <Save className="w-3 h-3" />
+                                  <span>Simpan No.</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingPhoneId(null);
+                                    setEditingPhoneValue("");
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold text-[11px] transition-colors"
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

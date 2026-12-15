@@ -11,10 +11,16 @@ interface PageProps {
 function parseGuestName(rawName: string): string {
   try {
     const decoded = decodeURIComponent(rawName || "");
-    const cleaned = decoded.replace(/-/g, " ").trim();
+    const cleaned = (
+      decoded.includes("_") || decoded.includes(" ")
+        ? decoded.replace(/_/g, " ")
+        : decoded.replace(/-/g, " ")
+    )
+      .replace(/\s+/g, " ")
+      .trim();
     return cleaned || "Tamu Undangan";
   } catch {
-    return (rawName || "").replace(/-/g, " ").trim() || "Tamu Undangan";
+    return (rawName || "").replace(/[_-]/g, " ").trim() || "Tamu Undangan";
   }
 }
 
